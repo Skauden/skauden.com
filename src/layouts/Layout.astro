@@ -22,7 +22,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-still>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -159,6 +159,21 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
+  }
+
+  /* TEMP (testing): with data-still on <html>, nothing moves except the scrolling cards
+     (they are moved by script, not CSS animation). Remove data-still in this file to undo. */
+  html[data-still] *,
+  html[data-still] *::before,
+  html[data-still] *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  html[data-still] [data-deco] > * {
+    translate: none !important;
+  }
+  html[data-still] [data-cur-tilt] {
+    transform: none !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
