@@ -54,7 +54,7 @@ const svg = (d: string) =>
   </div>
 
   <div class="cm-group cm-browser">
-    <button type="button" role="menuitem" data-act="browser"><Fragment set:html={svg(icons.browser)} /><span>Browser Options</span><kbd>Shift</kbd></button>
+    <button type="button" role="menuitem" data-act="browser"><Fragment set:html={svg(icons.browser)} /><span class="cm-two"><span>Browser Options</span><small>Shift + right-click to open browser menu</small></span></button>
   </div>
 </div>
 
@@ -276,6 +276,25 @@ const svg = (d: string) =>
 
   /* Bottom row that hands the next right-click to the browser's own menu. */
   .cm-browser button {
+    color: var(--muted);
+  }
+
+  .cm-browser button {
+    align-items: flex-start;
+  }
+
+  .cm-browser :global(svg) {
+    margin-top: 1px;
+  }
+
+  .cm-two {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .cm-two small {
+    font: 400 10.5px/1.3 var(--font-mono);
     color: var(--muted);
   }
 
