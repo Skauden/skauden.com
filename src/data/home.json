@@ -249,7 +249,7 @@
     "amount": 50,
     "size": 36,
     "fade": "center",
-    "glow": false
+    "glow": true
   },
   "cards": {
     "right": 6,
