@@ -2144,15 +2144,12 @@ const addAttrs = (a: AddedItem) => {
   }
 
   /* ---------- frosted strip along the bottom: dark mode ----------
-     Black frosted glass: a strong blur (the grid lines and the shirt behind it melt away), a dark
-     tint, and a very fine grain, so it reads as frosted glass on a black page rather than grey.
+     The light-mode strip, coloured black: same blur (10px, saturate 1.5) and the same fade-in from
+     the top. Only the tint differs: black instead of the light page colour, and stronger, because
+     a black wash over a dark page needs more weight than a white one to be seen.
      Light mode keeps its own strip (unchanged). */
   :global(:root:not([data-theme='light'])) .added :global(.add-shape.shape-box[style*='backdrop-filter']) {
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") repeat,
-      rgb(0 0 0 / 0.42) !important;
-    backdrop-filter: blur(22px) saturate(1.2) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(1.2) !important;
+    background: rgb(0 0 0 / 0.6) !important;
   }
 
   /* ---------- hover: photo ----------
