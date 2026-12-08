@@ -193,8 +193,21 @@ export function runFeeds(root: ParentNode = document) {
     (f as Feed & { loopH: () => number }).loopH = loopH;
     feeds.push(f);
   });
-  if (!running && feeds.length) {
-    running = true;
+  startLoop();
+}
+
+// While the visitor is idle (see idle.ts) the cards stand still and the loop stops completely,
+// so the page stops redrawing and the graphics card can rest.
+let idle = false;
+export function setFeedsIdle(v: boolean) {
+  idle = v;
+  if (!v) startLoop();
+}
+
+function startLoop() {
+  if (running || idle || !feeds.length) return;
+  running = true;
+  {
     let last = performance.now();
     const tick = (now: number) => {
       const dt = Math.min(0.25, (now - last) / 1000);
@@ -217,7 +230,7 @@ export function runFeeds(root: ParentNode = document) {
         }
         shape(f);
       }
-      if (feeds.length) requestAnimationFrame(tick);
+      if (feeds.length && !idle) requestAnimationFrame(tick);
       else running = false;
     };
     requestAnimationFrame(tick);

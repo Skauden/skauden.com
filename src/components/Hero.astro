@@ -587,10 +587,14 @@ const addAttrs = (a: AddedItem) => {
 </script>
 <script>
   // Scrolling cards (added in the Builder) start moving.
-  import { runFeeds } from '../lib/feed';
+  import { runFeeds, setFeedsIdle } from '../lib/feed';
+  import { watchIdle, onPauseChange } from '../lib/idle';
   import { runExtras } from '../lib/extras';
   import { runBackgrounds } from '../lib/backgrounds';
   runFeeds();
+  // Background motion pauses when the visitor is idle or the window isn't active (GPU rest).
+  watchIdle();
+  onPauseChange(setFeedsIdle);
   runExtras();
   runBackgrounds();
   // Background art follows the mouse a little (desktop only, not with reduced motion).
@@ -788,6 +792,14 @@ const addAttrs = (a: AddedItem) => {
   }
 </script>
 <style>
+  /* Idle or not the active window (see lib/idle.ts): every animation holds still, so the page
+     stops redrawing. It carries on from the same spot when the visitor comes back. */
+  :global(html.is-idle *),
+  :global(html.is-idle *::before),
+  :global(html.is-idle *::after) {
+    animation-play-state: paused !important;
+  }
+
   /* Black background in dark mode (front page). */
   :global([data-theme='dark'] body) {
     --bg: #000000;
