@@ -386,8 +386,9 @@ const addAttrs = (a: AddedItem) => {
       layer follows the mouse a little (parallax, see the script below). */}
   <div class="deco" aria-hidden="true" data-deco>
     <div class="deco-cloud deco-cloud-a"></div>
-    <svg class="deco-layer deco-far" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
-      <g class="deco-spin" style="transform-origin: 120px 90px">
+    {/* Spinning rings: the whole layer turns (cheap for the graphics card: no redraw each frame). */}
+    <svg class="deco-layer deco-far deco-spin" data-spin="120 90" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
+      <g>
         <circle cx="120" cy="90" r="210" class="ln" />
         <circle cx="120" cy="90" r="300" class="ln dash" />
         <circle cx="120" cy="90" r="390" class="ln faint" />
@@ -543,8 +544,8 @@ const addAttrs = (a: AddedItem) => {
       <path class="ln wave faint w2" d="M-20 668 C 200 625, 350 720, 540 676 S 880 600, 1060 660 S 1390 720, 1580 640" />
     </svg>
     {/* Bottom-right orbit rings: their own layer, not faded out like the rest. */}
-    <svg class="deco-layer deco-far deco-corner" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
-      <g class="deco-spin rev" style="transform-origin: 1490px 700px">
+    <svg class="deco-layer deco-far deco-corner deco-spin rev" data-spin="1490 700" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
+      <g>
         <circle cx="1490" cy="700" r="170" class="ln faint" />
         <circle cx="1490" cy="700" r="250" class="ln dash" />
         <circle cx="1240" cy="700" r="3.5" class="dot" />
@@ -593,6 +594,20 @@ const addAttrs = (a: AddedItem) => {
   runExtras();
   runBackgrounds();
   // Background art follows the mouse a little (desktop only, not with reduced motion).
+  // Spinning ring layers turn around their ring's centre: find where that lands on screen
+  // (the art is scaled to cover the page, like background-size: cover).
+  const spins = [...document.querySelectorAll<SVGSVGElement>('[data-spin]')];
+  const setSpin = () =>
+    spins.forEach((svg) => {
+      const [cx, cy] = (svg.dataset.spin ?? '0 0').split(' ').map(Number);
+      const w = svg.clientWidth;
+      const h = svg.clientHeight;
+      if (!w || !h) return;
+      const s = Math.max(w / 1544, h / 735);
+      svg.style.transformOrigin = `${(w - 1544 * s) / 2 + cx * s}px ${(h - 735 * s) / 2 + cy * s}px`;
+    });
+  setSpin();
+  addEventListener('resize', setSpin, { passive: true });
   const decos = [...document.querySelectorAll<HTMLElement>('[data-deco]')];
   if (decos.length && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
     let raf = 0;
@@ -822,7 +837,10 @@ const addAttrs = (a: AddedItem) => {
   .deco-cloud {
     position: absolute;
     border-radius: 50%;
-    filter: blur(70px);
+    /* Soft without a blur filter (a 70px blur redrawn every frame was heavy on the graphics card):
+       the box is 70px bigger all round and the gradient fades out gently instead. */
+    margin: -70px;
+    will-change: transform;
     translate: calc(var(--px) * -30px) calc(var(--py) * -20px);
     transition: translate 0.8s cubic-bezier(.2, .8, .2, 1);
     animation: deco-drift 26s ease-in-out infinite alternate;
@@ -832,13 +850,13 @@ const addAttrs = (a: AddedItem) => {
   .deco-cloud-a {
     left: -8%;
     top: 22%;
-    width: 46%;
-    height: 70%;
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--text) 13%, transparent), transparent);
+    width: calc(46% + 140px);
+    height: calc(70% + 140px);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--text) 11%, transparent), color-mix(in srgb, var(--text) 7%, transparent) 35%, color-mix(in srgb, var(--text) 2.5%, transparent) 70%, transparent);
   }
 
   :global([data-theme='light']) .deco-cloud-a {
-    background: radial-gradient(closest-side, color-mix(in srgb, var(--text) 6%, transparent), transparent);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--text) 5%, transparent), color-mix(in srgb, var(--text) 3.2%, transparent) 35%, color-mix(in srgb, var(--text) 1.2%, transparent) 70%, transparent);
   }
 
   .deco-layer {
@@ -892,6 +910,9 @@ const addAttrs = (a: AddedItem) => {
 
   /* Orbit rings turn very slowly. */
   .deco-spin {
+    -webkit-mask-image: none;
+    mask-image: none;
+    will-change: transform;
     animation: deco-spin 90s linear infinite;
   }
 
@@ -1782,8 +1803,9 @@ const addAttrs = (a: AddedItem) => {
     padding: 16px;
     border: 1px solid var(--border);
     border-radius: 16px;
-    background: color-mix(in srgb, var(--surface) 70%, transparent);
-    backdrop-filter: blur(12px);
+    /* Nearly solid instead of a backdrop blur: the cards move every frame, and a blur behind each
+       one was redrawn every frame by the graphics card. */
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
     position: relative;
     transform-origin: center;
     will-change: transform, opacity;
