@@ -186,8 +186,9 @@ export function runFeeds(root: ParentNode = document) {
       f.pos = view.scrollTop;
       f.paused = false;
     });
-    // While moving, the mouse wheel still scrolls them by hand.
-    view.addEventListener('wheel', (e) => { if (!f.paused) f.pos += e.deltaY; }, { passive: true });
+    // Scrolling them with the mouse wheel stops the automatic movement straight away; the wheel
+    // then moves them by hand until the mouse leaves.
+    view.addEventListener('wheel', () => { f.paused = true; }, { passive: true });
     // While paused, the wheel scrolls it by hand; keep the loop endless.
     view.addEventListener(
       'scroll',

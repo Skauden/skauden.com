@@ -915,6 +915,13 @@ const addAttrs = (a: AddedItem) => {
     animation-direction: normal, reverse;
   }
 
+  /* After the opening seconds the floating shapes and the soft light stay still (they only
+     follow the mouse a little); they move again on the next page visit. */
+  :global(html:not(.is-opening)) .deco :global(.fl),
+  :global(html:not(.is-opening)) .deco-cloud {
+    animation-play-state: paused;
+  }
+
   /* After the opening seconds the rings only turn while the mouse is on one of their lines
      (class set by script); otherwise they hold still where they are. */
   :global(html:not(.is-opening)) .deco-spin:not(.ring-on) {
