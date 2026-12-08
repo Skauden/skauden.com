@@ -792,11 +792,10 @@ const addAttrs = (a: AddedItem) => {
   }
 </script>
 <style>
-  /* Idle or not the active window (see lib/idle.ts): every animation holds still, so the page
-     stops redrawing. It carries on from the same spot when the visitor comes back. */
-  :global(html.is-idle *),
-  :global(html.is-idle *::before),
-  :global(html.is-idle *::after) {
+  /* Idle or not the active window (see lib/idle.ts): the endless animations hold still, so the
+     page stops redrawing (the cards stop in lib/feed.ts). The one-time entrance always finishes. */
+  :global(html.is-idle .bd-dot::after),
+  :global(html.is-idle .code-hud *) {
     animation-play-state: paused !important;
   }
 
@@ -836,6 +835,7 @@ const addAttrs = (a: AddedItem) => {
 
   /* ---------- abstract background art ---------- */
   .deco {
+    animation: in-fade 1.2s ease-out backwards;
     position: absolute;
     inset: 0;
     z-index: -1;
@@ -851,9 +851,9 @@ const addAttrs = (a: AddedItem) => {
     /* Soft without a blur filter (a 70px blur redrawn every frame was heavy on the graphics card):
        the box is 70px bigger all round and the gradient fades out gently instead. */
     margin: -70px;
-    will-change: transform;
     transition: translate 0.8s cubic-bezier(.2, .8, .2, 1);
-    animation: deco-drift 26s ease-in-out infinite alternate;
+    /* Still (moving it kept the graphics card busy); it fades in once when the page opens. */
+    animation: in-fade 1.6s ease-out 0.1s backwards;
   }
 
   /* Soft light behind the headline, so the black isn't flat. */
@@ -910,17 +910,16 @@ const addAttrs = (a: AddedItem) => {
     opacity: calc(0.6 - var(--is-light, 0) * 0.2);
   }
 
-  /* Orbit rings turn very slowly. */
+  /* Orbit rings: they turn into place once when the page opens, then stay still (a constant
+     spin kept the graphics card busy). */
   .deco-spin {
     -webkit-mask-image: none;
     mask-image: none;
-    will-change: transform;
-    animation: deco-spin 90s linear infinite;
+    animation: ring-in 2.4s cubic-bezier(.2, .8, .2, 1) 0.15s backwards;
   }
 
   .deco-spin.rev {
-    animation-duration: 120s;
-    animation-direction: reverse;
+    animation-name: ring-in-rev;
   }
 
   .deco-corner,
@@ -932,52 +931,53 @@ const addAttrs = (a: AddedItem) => {
   /* The wave line flows sideways. */
   .deco :global(.wave) {
     stroke-dasharray: 160 14 3 14;
-    animation: deco-flow 30s linear infinite;
+    /* Flows in once when the page opens, then rests. */
+    animation: wave-in 2.6s cubic-bezier(.2, .8, .2, 1) 0.3s backwards;
   }
 
   .deco :global(.wave.w2) {
     stroke-dasharray: 3 12;
-    animation-duration: 45s;
-    animation-direction: reverse;
+    animation-name: wave-in-rev;
   }
 
-  /* Small shapes bob up and down, each at its own pace. */
+  /* Small shapes pop in one after another when the page opens, then stay still (bobbing all
+     the time kept the graphics card busy). */
   .fl {
     transform-box: fill-box;
     transform-origin: center;
-    animation: deco-float 9s ease-in-out infinite alternate;
+    animation: deco-pop 0.9s cubic-bezier(.3, 1.4, .5, 1) backwards;
   }
 
-  .f2 { animation-duration: 11s; animation-delay: -3s; }
-  .f3 { animation-duration: 13s; animation-delay: -6s; }
-  .f4 { animation-duration: 10s; animation-delay: -2s; }
-  .f5 { animation-duration: 8s; animation-delay: -5s; }
-  .f6 { animation-duration: 12s; animation-delay: -1s; }
-  .f7 { animation-duration: 14s; animation-delay: -7s; }
-  .f8 { animation-duration: 9.5s; animation-delay: -4s; }
-  .f9 { animation-duration: 12.5s; animation-delay: -8s; }
-  .f10 { animation-duration: 10.5s; animation-delay: -2.5s; }
-  .f11 { animation-duration: 11.5s; animation-delay: -4.5s; }
-  .f12 { animation-duration: 9s; animation-delay: -1.5s; }
-  .f13 { animation-duration: 13.5s; animation-delay: -6.5s; }
-  .f14 { animation-duration: 10s; animation-delay: -3.5s; }
-  .f15 { animation-duration: 12s; animation-delay: -7.5s; }
-  .f16 { animation-duration: 8.5s; animation-delay: -2s; }
-  .f17 { animation-duration: 10.5s; animation-delay: -5.5s; }
-  .f18 { animation-duration: 9.5s; animation-delay: -0.5s; }
-  .f19 { animation-duration: 11s; animation-delay: -6s; }
-  .f20 { animation-duration: 12.5s; animation-delay: -3s; }
+  .f1 { animation-delay: 0.80s; }
+  .f2 { animation-delay: 1.15s; }
+  .f3 { animation-delay: 0.50s; }
+  .f4 { animation-delay: 0.85s; }
+  .f5 { animation-delay: 1.20s; }
+  .f6 { animation-delay: 0.55s; }
+  .f7 { animation-delay: 0.90s; }
+  .f8 { animation-delay: 1.25s; }
+  .f9 { animation-delay: 0.60s; }
+  .f10 { animation-delay: 0.95s; }
+  .f11 { animation-delay: 1.30s; }
+  .f12 { animation-delay: 0.65s; }
+  .f13 { animation-delay: 1.00s; }
+  .f14 { animation-delay: 1.35s; }
+  .f15 { animation-delay: 0.70s; }
+  .f16 { animation-delay: 1.05s; }
+  .f17 { animation-delay: 1.40s; }
+  .f18 { animation-delay: 0.75s; }
+  .f19 { animation-delay: 1.10s; }
+  .f20 { animation-delay: 0.45s; }
 
-  @keyframes deco-spin { to { rotate: 360deg; } }
-  @keyframes deco-flow { to { stroke-dashoffset: -1200; } }
-  @keyframes deco-float {
-    0% { translate: 0 0; rotate: 0deg; }
-    100% { translate: 0 -14px; rotate: 45deg; }
-  }
-  @keyframes deco-drift {
-    0% { transform: translate(0, 0) scale(1); }
-    100% { transform: translate(4%, -5%) scale(1.12); }
-  }
+  /* One-time entrance (when the page opens). `backwards` = only before and during the animation;
+     afterwards every element is back on its own styles. */
+  @keyframes ring-in { from { rotate: -50deg; opacity: 0; } }
+  @keyframes ring-in-rev { from { rotate: 50deg; opacity: 0; } }
+  @keyframes wave-in { from { stroke-dashoffset: 700; opacity: 0; } }
+  @keyframes wave-in-rev { from { stroke-dashoffset: -700; opacity: 0; } }
+  @keyframes deco-pop { from { opacity: 0; scale: 0.2; rotate: -60deg; } }
+  @keyframes in-fade { from { opacity: 0; } }
+  @keyframes in-rise { from { translate: 0 22px; } }
 
   @media (prefers-reduced-motion: reduce) {
     .deco *,
@@ -1339,6 +1339,30 @@ const addAttrs = (a: AddedItem) => {
     pointer-events: auto;
     /* The whole design scales together with the window (--s, see the script after <main>). */
     scale: var(--s, 1);
+  }
+
+  /* Entrance when the page opens: each item fades in and rises a little, one after another.
+     The rise is added on top of the item's own position (animation-composition: add). */
+  @media (prefers-reduced-motion: no-preference) {
+    .added :global(.add:not(.code-hud):not(.add-shape)),
+    .added :global(.add-shape.shape-circle),
+    .site-foot {
+      animation:
+        in-fade 0.9s cubic-bezier(.2, .8, .2, 1) var(--in, 0.2s) backwards,
+        in-rise 0.9s cubic-bezier(.2, .8, .2, 1) var(--in, 0.2s) backwards;
+      animation-composition: replace, add;
+    }
+    .added :global(.add-header) { --in: 0s; }
+    .added :global(.add-badge) { --in: 0.1s; }
+    .added :global(.add-shape.shape-circle) { --in: 0.05s; }
+    .added :global(.add-image) { --in: 0.15s; }
+    .added :global(.add-heading) { --in: 0.2s; }
+    .added :global(.add-text) { --in: 0.32s; }
+    .added :global(.add-button) { --in: 0.42s; }
+    .added :global(.add-button + .add-button) { --in: 0.5s; }
+    .added :global(.add-feed) { --in: 0.45s; }
+    .added :global(.add-socials) { --in: 0.6s; }
+    .site-foot { --in: 0.7s; }
   }
 
   /* Only in dark / only in light mode: shrinks away in the other mode (--is-light is 0 or 1). */
