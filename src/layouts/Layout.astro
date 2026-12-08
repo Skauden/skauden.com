@@ -136,6 +136,15 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     grid-template-rows: auto 1fr;
   }
 
+  /* Phones and small tablets: the home page is one column that scrolls. */
+  @media (max-width: 1023px) {
+    body.fit {
+      height: auto;
+      overflow: visible;
+      display: block;
+    }
+  }
+
   ::selection {
     background: var(--accent);
     color: #fff;

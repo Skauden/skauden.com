@@ -276,8 +276,9 @@ const badgeSpan = (b: AddedItem) =>
 // The logo is the first <span> in the header, so the badges go right after it.
 const withHeaderBadges = (html: string) => (headerBadges.length ? html.replace('</span>', `</span>${headerBadges.map(badgeSpan).join('')}`) : html);
 
-// ---- Design size: the page was designed on a canvas of this size, and is always shown at its
-// real size (no zooming; --s stays 1). Each item is anchored to the nearest edge (or the middle),
+// ---- Design size: the page was designed on a canvas of this size and is shown at its real size.
+// It never grows; only on a window smaller than the design (a small laptop) does it shrink
+// (--s below 1, set by the script after <main>). Each item is anchored to the nearest edge (or the middle),
 // so on bigger windows the extra space goes to the edges, not between items: the header stays at
 // the top, the bottom bar at the bottom, the cards on the right.
 const design = { w: 1544, h: 735, ...(settings as any).design };
@@ -294,9 +295,46 @@ const place = (v: number, total: number, near: number, pin?: 'start' | 'middle' 
 };
 const PIN_Y: Record<string, 'start' | 'middle' | 'end'> = { top: 'start', middle: 'middle', bottom: 'end' };
 
-// The background pattern's cells scale with the design too.
-const bgRaw = bgAttrs(settings.bg);
-const bgScaled = { ...bgRaw, style: bgRaw.style.replace(/--bgx-size: ([d.]+)px/, '--bgx-size: calc($1px * var(--s, 1))') };
+const bgScaled = bgAttrs(settings.bg);
+
+// ---- Phone layout (narrow screens, see the @media rule in the styles): the page becomes one
+// scrolling column. `--m` (the order number) says where each item goes in that column, top to bottom.
+const M_ORDER: Record<string, number> = { header: 0, badge: 10, heading: 20, text: 30, button: 40, image: 50, feed: 60, socials: 70 };
+const mOrder = (a: AddedItem) => {
+  if (a.mOrder != null) return a.mOrder;
+  const same = added.filter((b) => b.type === a.type).sort((p, q) => p.x - q.x);
+  return (M_ORDER[a.type] ?? 80) + Math.max(0, same.indexOf(a));
+};
+
+// A circle drawn behind a picture (like the one behind the head) can't keep its place when the
+// column re-flows, so on phones a copy of it sits inside the picture box, placed in % of the picture.
+const shapeBehind = (img: AddedItem) => {
+  const meta = addedImages[img.id];
+  if (!meta) return [];
+  const iw = 240 * img.size;
+  const ih = (iw * meta.height) / meta.width;
+  const ix = (img.x / 100) * design.w - iw / 2;
+  const iy = (img.y / 100) * design.h - ih / 2;
+  const below = order.indexOf(img.id);
+  return added
+    .filter((s) => s.type === 'shape' && (s.shape ?? 'circle') === 'circle' && !s.hide && order.indexOf(s.id) < below)
+    .map((s) => {
+      const cw = (s.sw ?? 120) * s.size;
+      const cx = (s.x / 100) * design.w - ix;
+      const cy = (s.y / 100) * design.h - iy;
+      return { s, cx, cy, cw };
+    })
+    .filter(({ cx, cy }) => cx > 0 && cx < iw && cy > 0 && cy < ih)
+    .map(({ s, cx, cy, cw }) => ({
+      showIn: s.showIn,
+      style: [
+        `left: ${((cx / iw) * 100).toFixed(2)}%`,
+        `top: ${((cy / ih) * 100).toFixed(2)}%`,
+        `width: ${((cw / iw) * 100).toFixed(2)}%`,
+        ...shapeStyle(s).parts.filter((p) => !/^(width|height|left|top|aspect-ratio):/.test(p)),
+      ].join('; '),
+    }));
+};
 
 const addAttrs = (a: AddedItem) => {
   const sh = a.type === 'shape' ? shapeStyle(a) : null;
@@ -315,7 +353,9 @@ const addAttrs = (a: AddedItem) => {
     a.type === 'header' && a.linkWeight ? `--hl-w: ${a.linkWeight}` : '',
     a.type === 'feed' && a.fw ? `--fw: ${a.fw}px` : '',
     a.type === 'feed' && a.fh ? `--fh: ${a.fh}px` : '',
-    a.type === 'image' && fadeMask(a) ? `mask-image: ${fadeMask(a)}; mask-composite: intersect` : '',
+    a.type === 'image' && fadeMask(a) ? `mask-image: ${fadeMask(a)}; mask-composite: intersect; --fade: ${fadeMask(a)}` : '',
+    // Place in the phone column (see the @media rule).
+    `--m: ${mOrder(a)}`,
     a.type === 'socials' && a.soGap != null ? `--so-gap: ${a.soGap}px` : '',
     a.type === 'button' && a.bw ? `--bw: ${a.bw}px` : '',
     a.type === 'feed' ? feedStyleVars(a).filter(([, v]) => v != null).map(([k, v]) => `${k}: ${v}`).join('; ') : '',
@@ -408,12 +448,15 @@ const addAttrs = (a: AddedItem) => {
   <div class="added" data-added-layer>
     {
       added.map((a) => {
-        if (a.type === 'badge' && a.inHeader) return null; // drawn inside the header, next to the logo
+        // Drawn inside the header next to the logo; this copy shows only on phones, above the headline.
+        if (a.type === 'badge' && a.inHeader)
+          return <div class={`add add-badge m-only ${extrasClasses('badge', a).join(' ')}`} style={`--k: ${a.size}; --m: ${mOrder(a)}`} set:html={badgeHtml(a)} />;
         if (a.type === 'button') return <a {...addAttrs(a)} href={linkHref(a.href)}><Fragment set:html={iconSvg(a.icon)} /><span class="btn-label">{a.text}</span></a>;
         if (a.type === 'image')
           return addedImages[a.id] ? (
             <div {...addAttrs(a)}>
               <Image src={addedImages[a.id]!} alt="" widths={[400, 800, 1200]} sizes={`${Math.round(240 * a.size)}px`} format="webp" quality={85} style={imageImgStyle(a) || undefined} loading="eager" />
+              {shapeBehind(a).map((c) => <span class="m-only m-shape" aria-hidden="true" style={c.style} data-show-in={c.showIn} />)}
             </div>
           ) : null;
         if (a.type === 'shape') return <div {...addAttrs(a)} aria-hidden="true" />;
@@ -442,6 +485,23 @@ const addAttrs = (a: AddedItem) => {
     )
   }
 </main>
+{/* Shrink-only: on a window smaller than the design, everything shrinks together so nothing
+    overlaps. Never above 100%. Set before the first paint so nothing jumps. Phones (under
+    1024px) use their own one-column layout, so they keep 1. */}
+<script is:inline>
+  (function () {
+    var m = document.querySelector('[data-hero]');
+    if (!m) return;
+    var w = +m.dataset.designW || 1544, h = +m.dataset.designH || 735;
+    function fit() {
+      var s = innerWidth < 1024 ? 1 : Math.min(1, m.clientWidth / w, m.clientHeight / h);
+      if (s > 0) m.style.setProperty('--s', s.toFixed(4));
+    }
+    fit();
+    new ResizeObserver(fit).observe(m);
+    addEventListener('resize', fit);
+  })();
+</script>
 <script>
   // Scrolling cards (added in the Builder) start moving.
   import { runFeeds } from '../lib/feed';
@@ -1690,4 +1750,176 @@ const addAttrs = (a: AddedItem) => {
     transition: color 0.2s;
   }
 
+
+  /* Phone-only copies (the badge above the headline, the circle inside the photo box). */
+  @media (min-width: 1024px) {
+    .m-only {
+      display: none !important;
+    }
+  }
+
+  /* ---------- Phones and small tablets: one scrolling column ----------
+     Under 1024px the desktop layout (items placed on a 1544 x 735 canvas) doesn't fit, so the
+     items stack top to bottom in the order of their --m number. Desktop is untouched. */
+  @media (max-width: 1023px) {
+    main {
+      display: block;
+      height: auto;
+      min-height: 100dvh;
+      padding: 0;
+      overflow: hidden;
+      container-type: normal;
+    }
+
+    .added {
+      position: relative;
+      inset: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px 10px;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 0 20px 28px;
+    }
+
+    .added :global(.add) {
+      position: relative;
+      left: auto !important;
+      top: auto !important;
+      translate: none;
+      scale: none;
+      flex: 0 0 100%;
+      max-width: 100%;
+      order: var(--m, 80);
+    }
+
+
+    /* Shapes made for the desktop canvas (the glass bar, the circle) are left out; the circle
+       has its phone copy inside the photo box. */
+    .added :global(.add-shape) {
+      display: none;
+    }
+
+    /* Header: logo and light / dark switch on top, the menu links in a row under them
+       (it scrolls sideways if the links don't fit). */
+    .added :global(.add-header) {
+      width: auto;
+      margin: 0 -20px 6px;
+      flex-basis: calc(100% + 40px);
+      max-width: none;
+      height: auto;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      padding: 14px 20px 10px;
+      font-size: 14px;
+    }
+
+    .added :global(.add-header .hdr-logo) {
+      order: 1;
+    }
+
+    .added :global(.add-header .hdr-btns) {
+      order: 2;
+      margin-left: auto;
+    }
+
+    .added :global(.add-header .hdr-links) {
+      order: 3;
+      flex: 0 0 100%;
+      justify-content: flex-start;
+      gap: 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .added :global(.add-header .hdr-links::-webkit-scrollbar) {
+      display: none;
+    }
+
+    .added :global(.add-header .hdr-badge) {
+      display: none;
+    }
+
+    .added :global(.add-badge) {
+      flex: 0 0 auto;
+      margin-top: 8px;
+      white-space: normal;
+    }
+
+    .added :global(.add-heading) {
+      margin-top: 6px;
+      font-size: clamp(44px, 13vw, 76px);
+    }
+
+    .added :global(.add-text) {
+      width: auto !important;
+      font-size: 16px;
+      white-space: pre-wrap;
+    }
+
+    /* Buttons side by side when they fit, each on its own row when they don't. */
+    .added :global(.add-button) {
+      flex: 1 1 auto;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    /* Photo with its circle behind the head. */
+    .added :global(.add-image) {
+      width: min(100%, 440px);
+      margin: 18px auto 0;
+      isolation: isolate;
+      mask-image: none !important;
+    }
+
+    .added :global(.add-image img) {
+      mask-image: var(--fade, none);
+      mask-composite: intersect;
+    }
+
+    .added :global(.add-image .m-shape) {
+      position: absolute;
+      z-index: -1;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      translate: -50% -50%;
+    }
+
+    .added :global(.add-image .m-shape[data-show-in='dark']) {
+      opacity: calc(1 - var(--is-light, 0));
+      transition: opacity 0.35s ease;
+    }
+
+    .added :global(.add-image .m-shape[data-show-in='light']) {
+      opacity: var(--is-light, 0);
+      transition: opacity 0.35s ease;
+    }
+
+    /* Scrolling cards: full width, a fixed height. They keep moving on their own; swiping over
+       them scrolls the page (not the cards), so nobody gets stuck. */
+    .added :global(.add-feed) {
+      width: 100% !important;
+      height: 540px;
+      margin-top: 8px;
+    }
+
+    .added :global(.add-feed .feed-view) {
+      overflow-y: hidden;
+    }
+
+    .added :global(.add-socials) {
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .site-foot {
+      position: static;
+      translate: none;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      padding: 0 20px 24px;
+    }
+  }
 </style>
