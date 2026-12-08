@@ -624,8 +624,8 @@ const addAttrs = (a: AddedItem) => {
       const H = c.height * k + pad * 2;
       Object.assign(frame.style, { left: L + 'px', top: T + 'px', width: W + 'px', height: H + 'px' });
       // Terminal text: starts at the tip of the shirt collar and runs to the right.
-      term.style.left = L + W * 0.69 + 'px';
-      term.style.top = T + H * 0.715 + 'px';
+      term.style.left = L + W * 0.715 + 'px';
+      term.style.top = T + H * 0.745 + 'px';
     };
     if (pic.complete) place();
     else pic.addEventListener('load', place, { once: true });
@@ -635,6 +635,7 @@ const addAttrs = (a: AddedItem) => {
     const LINES: [string, string][] = [
       ['$ ', 'npm run build'],
       ['', 'indie developer'],
+      ['', 'skauden'],
     ];
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     let timer = 0;
@@ -2179,7 +2180,7 @@ const addAttrs = (a: AddedItem) => {
   .added :global(.code-hud .ch-lines) {
     display: flex;
     flex-direction: column;
-    min-height: calc(2 * 1.6em);
+    min-height: calc(3 * 1.6em);
   }
 
   .added :global(.code-hud .ch-line) {
