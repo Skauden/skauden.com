@@ -2061,6 +2061,17 @@ const addAttrs = (a: AddedItem) => {
     display: none;
   }
 
+  /* After the opening seconds the green dot only pulses while the mouse is on the badge (also
+     when the mouse rests there). Off the badge the pulse ring is simply not drawn. */
+  :global(html:not(.is-opening)) .added :global(.add-badge:not(:hover) .bd-dot::after) {
+    animation: none;
+    opacity: 0;
+  }
+
+  :global(html.is-idle) .added :global(.add-badge:hover .bd-dot::after) {
+    animation-play-state: running !important;
+  }
+
   @keyframes bd-pulse {
     0% { opacity: 0.55; scale: 1; }
     80%, 100% { opacity: 0; scale: 2.8; }
