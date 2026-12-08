@@ -245,7 +245,7 @@
     }
   ],
   "bg": {
-    "kind": "grid",
+    "kind": "none",
     "amount": 50,
     "size": 36,
     "fade": "center",
