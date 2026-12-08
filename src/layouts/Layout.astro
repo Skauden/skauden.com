@@ -162,18 +162,15 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   }
 
   /* TEMP (testing): with data-still on <html>, nothing moves except the scrolling cards
-     (they are moved by script, not CSS animation). Remove data-still in this file to undo. */
-  html[data-still] *,
-  html[data-still] *::before,
-  html[data-still] *::after {
+     (they are moved by script, not CSS animation) and the mouse cursor. Remove data-still in this file to undo. */
+  html[data-still] :not(.cur, .cur *),
+  html[data-still] :not(.cur, .cur *)::before,
+  html[data-still] :not(.cur, .cur *)::after {
     animation: none !important;
     transition: none !important;
   }
   html[data-still] [data-deco] > * {
     translate: none !important;
-  }
-  html[data-still] [data-cur-tilt] {
-    transform: none !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
