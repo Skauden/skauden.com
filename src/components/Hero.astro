@@ -623,9 +623,9 @@ const addAttrs = (a: AddedItem) => {
       const W = c.width * k + pad * 2;
       const H = c.height * k + pad * 2;
       Object.assign(frame.style, { left: L + 'px', top: T + 'px', width: W + 'px', height: H + 'px' });
-      // Terminal text: starts at the ear and runs to the right.
-      term.style.left = L + W * 0.715 + 'px';
-      term.style.top = T + H * 0.52 - term.offsetHeight / 2 + 'px';
+      // Terminal text: starts at the shirt collar and runs to the right.
+      term.style.left = L + W * 0.66 + 'px';
+      term.style.top = T + H * 0.775 + 'px';
     };
     if (pic.complete) place();
     else pic.addEventListener('load', place, { once: true });
