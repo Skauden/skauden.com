@@ -1,9 +1,15 @@
----
+﻿---
 import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import settings from '../data/home.json';
+
+// A design from the Builder that has its own header item draws its own menu bar,
+// so the site's built-in header is left out (otherwise there would be two).
+const ownHeader = (settings.added ?? []).some((a: { type: string; hide?: boolean }) => a.type === 'header' && !a.hide);
 ---
 
-<Layout>
-  <main>
-    <h1>Skauden</h1>
-  </main>
+<Layout fit>
+  {!ownHeader && <Header current="home" />}
+  <Hero settings={settings as any} />
 </Layout>

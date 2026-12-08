@@ -1,91 +1,155 @@
----
+﻿---
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+
 interface Props {
   title?: string;
   description?: string;
+  /** Lock the page to one screen with no scrolling (home page). */
+  fit?: boolean;
 }
 
 const {
   title = 'Skauden',
-  description = 'Skauden — portfolio and projects.',
+  description = 'Indie developer building games, Android apps and SaaS tools.',
+  fit = false,
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
 
+    <!-- Link previews (when the address is shared in chats and social apps). -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Skauden" />
     <meta property="og:url" content={canonical} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta name="twitter:card" content="summary" />
+    <script is:inline>
+      // Set the theme before first paint so there is no flash.
+      (function () {
+        var saved = localStorage.getItem('theme');
+        var theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
-  <body>
+  <body class:list={{ fit }}>
     <slot />
   </body>
 </html>
 
 <style is:global>
   :root {
-    --bg: #ffffff;
-    --fg: #000000;
+    --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Code', Consolas, monospace;
+    --radius: 12px;
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #000000;
-      --fg: #ffffff;
-    }
+  :root,
+  [data-theme='dark'] {
+    --bg: #09090b;
+    --surface: #111113;
+    --elevated: #18181b;
+    --text: #fafafa;
+    --muted: #8b8b93;
+    --faint: #3f3f46;
+    --border: #232327;
+    --border-strong: #34343a;
+    --accent: #5b8cff;
+    --primary-bg: #fafafa;
+    --primary-ink: #09090b;
+    --glow: rgba(91, 140, 255, 0.16);
+    --glow-strong: rgba(91, 140, 255, 0.32);
+    --shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.7);
+
+    --syn-kw: #8fb0ff;
+    --syn-str: #7fe0b5;
+    --syn-prop: #e4e4e7;
+    --syn-punc: #63636b;
+    --syn-num: #f5b971;
+    --is-light: 0;
+    color-scheme: dark;
   }
 
-  * {
-    margin: 0;
-    padding: 0;
+  [data-theme='light'] {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --elevated: #f4f4f5;
+    --text: #09090b;
+    --muted: #6b6b73;
+    --faint: #c4c4cc;
+    --border: #e7e7ea;
+    --border-strong: #d4d4d8;
+    --accent: #2f66f5;
+    --primary-bg: #09090b;
+    --primary-ink: #fafafa;
+    --glow: rgba(47, 102, 245, 0.1);
+    --glow-strong: rgba(47, 102, 245, 0.22);
+    --shadow: 0 30px 70px -24px rgba(9, 9, 11, 0.18);
+
+    --syn-kw: #2f66f5;
+    --syn-str: #0f8f60;
+    --syn-prop: #27272a;
+    --syn-punc: #a1a1aa;
+    --syn-num: #c2620a;
+    --is-light: 1;
+    color-scheme: light;
+  }
+
+  *,
+  *::before,
+  *::after {
     box-sizing: border-box;
   }
 
   html,
   body {
-    height: 100%;
+    margin: 0;
   }
 
   body {
+    min-height: 100dvh;
     background: var(--bg);
-    color: var(--fg);
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s, color 0.25s;
   }
 
-  main {
-    min-height: 100vh;
+  body.fit {
+    height: 100dvh;
+    overflow: hidden;
     display: grid;
-    place-items: center;
-    align-content: center;
-    gap: 1.5rem;
-    padding: 1rem;
-    text-align: center;
+    grid-template-rows: auto 1fr;
   }
 
-  h1 {
-    font-size: clamp(3.5rem, 16vw, 14rem);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1;
+  ::selection {
+    background: var(--accent);
+    color: #fff;
   }
 
-  a {
-    color: inherit;
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
   }
 </style>

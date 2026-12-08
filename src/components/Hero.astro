@@ -1,0 +1,1693 @@
+---
+// Front-page hero. Content comes from src/data/home.json, made with the separate
+// PTFL-Builder (Web Builder) tool and pasted in from its "Copy code" export.
+import { Image } from 'astro:assets';
+import { ICONS } from '../lib/icons';
+import ProjectFeed from './ProjectFeed.astro';
+import { LAYERS, layerOrder } from './layers';
+import { headerHtml, iconSvg, type HeaderData } from '../lib/icons';
+import { feedHtml, feedStyleVars, feedClasses, type FeedData } from '../lib/feed';
+import { linkHref } from '../lib/links';
+import { badgeHtml, socialsHtml, emailHtml, modeHtml, extrasClasses, fadeMask, type ExtrasData, type Fades } from '../lib/extras';
+import { BG_CSS, bgAttrs, type SiteBg } from '../lib/backgrounds';
+// The chosen photo (from src/assets/images). The Builder rewrites this import when you change it,
+// so only that one image is shipped.
+import photo from '../data/photo';
+
+/** Per-element overrides set in the Builder: x = move right (% of the page width, cqw), y = move down (% of the page height, cqh), scale, hidden, text colour. */
+export type ElementLayout = { x?: number; y?: number; scale?: number; hidden?: boolean; color?: string };
+
+/** Extra items added in the Builder. x and y are the item's centre in % of the hero; size is a scale (1 = normal). */
+export type AddedItem = FeedData & ExtrasData & Fades & {
+  id: string;
+  type: 'text' | 'heading' | 'button' | 'image' | 'shape' | 'header' | 'feed' | 'badge' | 'socials' | 'email' | 'mode';
+  x: number;
+  y: number;
+  size: number;
+  text?: string;
+  href?: string;
+  src?: string;
+  color?: string;
+  /** Button: own width in px at 100% size. */
+  bw?: number;
+  shape?: 'circle' | 'box' | 'line';
+  /** Header (site menu bar): text = logo, links = menu labels, cta = button on the right. */
+  links?: HeaderData['links'];
+  cta?: string;
+  buttons?: HeaderData['buttons'];
+  hideLogo?: boolean;
+  modeBtn?: boolean;
+  linkColor?: string;
+  linkWeight?: string;
+  align?: 'left' | 'center' | 'right';
+  fontSize?: number;
+  variant?: 'bar' | 'pill' | 'clear';
+  /** Only in dark mode / only in light mode (missing = both). */
+  showIn?: 'dark' | 'light';
+  /** Scrolling cards: box width and height in px (before size). */
+  fw?: number;
+  fh?: number;
+  /** Every other look setting the Builder may add (fonts, fills, glass, glow, icons...). */
+  [key: string]: any;
+};
+
+export interface HomeSettings {
+  texts: {
+    headline: string;
+    description: string;
+    available: string;
+    primaryButton: string;
+    secondaryButton: string;
+    email: string;
+  };
+  sizes: Record<'headline' | 'description' | 'available' | 'buttons' | 'email', number>;
+  photo: { src?: string; x: number; bottom: number; height: number };
+  /** Gradient circle behind the photo. size, x and y are % of the photo box; glow is 0–1. */
+  /** Project cards column: right = gap from the right edge (% of screen width), width in px, size = scale of the cards (1 = normal). */
+  /** Left section: x = move right (% of screen width), y = move down (% of screen height), scale = overall size, width = max width in px. */
+  intro?: { x: number; y: number; scale: number; width: number };
+  cards?: { right: number; width: number; size?: number; focus?: number; edge?: number };
+  circle?: { show: boolean; style?: 'solid' | 'gradient' | 'glow'; color: string; size: number; x: number; y: number; glow: number };
+  layout?: Record<string, ElementLayout>;
+  added?: AddedItem[];
+  /** Stacking order, bottom → top: ids from LAYERS (./layers.ts) plus the ids of added items. */
+  order?: string[];
+  /** Page background from the theme lab (grid lines, dots, aurora...). */
+  bg?: SiteBg | null;
+}
+
+interface Props {
+  settings: HomeSettings;
+}
+
+const { settings } = Astro.props;
+
+const { texts, sizes, photo: p } = settings;
+const intro = { x: 0, y: 0, scale: 1, width: 600, ...settings.intro };
+const cards = settings.cards ?? { right: 6, width: 360 };
+const circle = settings.circle ?? { show: false, style: 'gradient', color: '#e0182b', size: 62, x: 52, y: 30, glow: 0.6 };
+const layout = settings.layout ?? {};
+const added = settings.added ?? [];
+// Stacking: z-index from the layer order (1 = bottom).
+const order = layerOrder(settings.order, added.map((a) => a.id));
+const z = (id: string) => order.indexOf(id) + 1;
+
+const vars = [
+  `--photo-x: ${p.x}%`,
+  `--photo-bottom: ${p.bottom}%`,
+  `--photo-h: ${p.height}%`,
+  `--intro-x: ${intro.x}cqw`,
+  `--intro-y: ${intro.y}cqh`,
+  `--intro-scale: ${intro.scale}`,
+  `--intro-w: ${intro.width}px`,
+  `--cards-right: ${cards.right}cqw`,
+  `--cards-w: ${cards.width}px`,
+  `--cards-size: ${cards.size ?? 1}`,
+  `--cards-focus: ${cards.focus ?? 1.08}`,
+  `--cards-edge: ${cards.edge ?? 0.7}`,
+  `--circle-color: ${circle.color}`,
+  `--circle-size: ${circle.size}%`,
+  `--circle-x: ${circle.x}%`,
+  `--circle-y: ${circle.y}%`,
+  `--circle-glow: ${circle.glow}`,
+  ...Object.entries(sizes).map(([k, v]) => `--s-${k}: ${v}`),
+].join('; ');
+
+const socials = [
+  { name: 'GitHub', icon: ICONS.github, href: '#' },
+  { name: 'Discord', icon: ICONS.discord, href: '#' },
+  { name: 'Patreon', icon: ICONS.patreon, href: '#' },
+];
+
+// Position, size, colour and visibility of a built-in element (from the Builder), plus its
+// Builder id. `move` is false for parts that have their own position settings.
+const lay = (id: string, move = true) => {
+  const l = layout[id] ?? {};
+  const style = [
+    LAYERS.includes(id) && id !== 'circle' ? `z-index: ${z(id)}` : '',
+    move && l.x ? `--el-x: ${l.x}cqw` : '',
+    move && l.y ? `--el-y: ${l.y}cqh` : '',
+    move && l.scale != null && l.scale !== 1 ? `--el-k: ${l.scale}` : '',
+    l.color ? `color: ${l.color}` : '',
+  ]
+    .filter(Boolean)
+    .join('; ');
+  return {
+    ...(style ? { style } : {}),
+    ...(l.hidden ? { 'data-hide': '' } : {}),
+  };
+};
+
+// Added items. Images are loaded lazily so only the ones in use are built.
+const imageFiles = import.meta.glob<{ default: ImageMetadata }>('../assets/images/*.{png,jpg,jpeg,webp}');
+const addedImages = Object.fromEntries(
+  await Promise.all(
+    added
+      .filter((a) => a.type === 'image' && a.src)
+      .map(async (a) => [a.id, (await imageFiles[`../assets/images/${a.src}`]?.())?.default] as const),
+  ),
+);
+// Dark or light text on a coloured button.
+const inkFor = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  const lum = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+  return lum > 150 ? '#0a0a0a' : '#ffffff';
+};
+// ---- Looks the Builder sets on each item in the browser, done here on the server instead
+// (same rules as renderTextStyle / renderButton / renderImageStyle / renderShapeStyle in the Builder).
+const FONTS: Record<string, string> = {
+  geist: "'Geist Variable', ui-sans-serif, system-ui, sans-serif",
+  'geist-mono': "'Geist Mono Variable', ui-monospace, monospace",
+  mono: "ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace",
+  typewriter: "'Courier New', Courier, 'Nimbus Mono PS', monospace",
+  serif: "'Iowan Old Style', 'Palatino Linotype', Georgia, serif",
+  system: 'system-ui, sans-serif',
+};
+const SHADOWS: Record<string, string> = { soft: '0 18px 40px -12px rgba(0,0,0,0.45)', strong: '0 30px 70px -10px rgba(0,0,0,0.75)' };
+const SHAPE_SIZE: Record<string, { w: number; h: number }> = {
+  circle: { w: 120, h: 120 }, box: { w: 120, h: 120 }, pill: { w: 200, h: 80 },
+  triangle: { w: 120, h: 104 }, star: { w: 120, h: 120 }, line: { w: 240, h: 2 },
+};
+
+const textStyle = (a: AddedItem) => [
+  a.wrap ? `width: ${a.wrap}px` : '',
+  a.weight ? `font-weight: ${a.weight}` : '',
+  a.textAlign ? `text-align: ${a.textAlign}` : '',
+  a.lineHeight ? `line-height: ${a.lineHeight}` : '',
+  a.spacing != null ? `letter-spacing: ${a.spacing}em` : '',
+  a.font && FONTS[a.font] ? `font-family: ${FONTS[a.font]}` : '',
+  a.italic ? 'font-style: italic' : '',
+  a.upper ? 'text-transform: uppercase' : '',
+];
+
+const buttonStyle = (a: AddedItem) => [
+  a.weight ? `font-weight: ${a.weight}` : '',
+  a.radius != null ? `--b-r: ${a.radius}px` : '',
+  a.textColor ? `--tc: ${a.textColor}` : '',
+];
+const buttonClasses = (a: AddedItem) =>
+  [a.btnStyle === 'outline' && 'btn-outline', a.btnStyle === 'ghost' && 'btn-ghost', a.iconRight && 'icon-right', a.icon && !(a.text ?? '').trim() && 'icon-only'].filter(Boolean);
+
+// Image: the box gets rotation and edge fades, the picture itself the rest.
+const imageImgStyle = (a: AddedItem) => {
+  const r = a.ratio && a.ratio !== 'original' ? a.ratio.replace(':', ' / ') : '';
+  const f: string[] = [];
+  if (a.bright != null) f.push(`brightness(${a.bright}%)`);
+  if (a.contrast != null) f.push(`contrast(${a.contrast}%)`);
+  if (a.saturate != null) f.push(`saturate(${a.saturate}%)`);
+  if (a.gray) f.push('grayscale(1)');
+  if (a.blur) f.push(`blur(${a.blur}px)`);
+  if (a.glow) {
+    const c = a.glowColor ?? 'var(--accent)';
+    f.push(`drop-shadow(0 0 ${Math.round(a.glow * 0.5)}px ${c})`, `drop-shadow(0 0 ${Math.round(a.glow * 0.25)}px ${c})`);
+  }
+  return [
+    r ? `aspect-ratio: ${r}; object-fit: cover` : '',
+    a.radius ? `border-radius: ${a.radius}px` : '',
+    a.border ? `border: ${a.border}px solid ${a.borderColor ?? 'currentColor'}` : '',
+    a.shadow ? `box-shadow: ${SHADOWS[a.shadow] ?? ''}` : '',
+    a.flip ? 'transform: scaleX(-1)' : '',
+    f.length ? `filter: ${f.join(' ')}` : '',
+  ].filter(Boolean).join('; ');
+};
+
+const glowShadow = (a: AddedItem, fallback: string) => {
+  if (!a.glow) return '';
+  const c = a.glowColor ?? fallback;
+  const g = a.glow;
+  return `0 0 ${Math.round(g * 1.4)}px ${Math.round(g * 0.35)}px color-mix(in srgb, ${c} ${Math.round(35 + g * 0.5)}%, transparent)`;
+};
+const glowFill = (a: AddedItem, c: string) => {
+  const g = a.glow ?? 60;
+  return `radial-gradient(closest-side, ${c} 0%, color-mix(in srgb, ${c} ${Math.round(25 + g * 0.55)}%, transparent) ${Math.round(10 + g * 0.35)}%, transparent 100%)`;
+};
+
+// Shape: own size, full width / stuck to an edge, fill (gradient, glow, halo, glass), outline, shadow.
+// Returns [style parts, whether it sets its own left/top].
+const shapeStyle = (a: AddedItem): { parts: string[]; ownLeft: boolean; ownTop: boolean } => {
+  const base = SHAPE_SIZE[a.shape ?? 'circle'] ?? SHAPE_SIZE.circle;
+  const d = { w: a.sw ?? base.w, h: a.sh ?? base.h };
+  const own = a.sw != null || a.sh != null;
+  const parts: string[] = [];
+  if (own) parts.push(`width: ${d.w * a.size}px`, `height: ${d.h * a.size}px`, 'aspect-ratio: auto');
+  // The whole item is scaled by --s (see `place` below), so full width is divided by it again.
+  if (a.span) parts.push('width: calc((100% + 2px) / var(--s, 1))', 'left: 50%');
+  if (a.dock) {
+    const h = d.h * a.size;
+    parts.push(`top: ${a.dock === 'bottom' ? `calc(100% - var(--s, 1) * ${h / 2}px)` : `calc(var(--s, 1) * ${h / 2}px)`}`);
+  }
+  const c1 = a.color ?? 'var(--accent)';
+  const c2 = a.color2 ?? '#ffffff';
+  const glass = a.fill === 'glass';
+  const bg =
+    a.fill === 'gradient'
+      ? a.gradType === 'radial' ? `radial-gradient(circle at 30% 30%, ${c1}, ${c2})` : `linear-gradient(${a.angle ?? 135}deg, ${c1}, ${c2})`
+      : a.fill === 'glow' ? glowFill(a, c1)
+      : a.fill === 'halo' ? `radial-gradient(circle at 50% 30%, ${c1} 0%, color-mix(in srgb, ${c1} 97%, #000) 42%, color-mix(in srgb, ${c1} 86%, #000) 80%, color-mix(in srgb, ${c1} 78%, #000) 100%)`
+      : a.fill === 'none' ? 'transparent'
+      : glass ? `color-mix(in srgb, ${a.color ?? 'var(--bg)'} ${a.tint ?? 20}%, transparent)`
+      : '';
+  if (bg) parts.push(`background: ${bg}`);
+  if (glass) {
+    const f = `blur(${a.frost ?? 16}px) saturate(1.5)`;
+    parts.push(`backdrop-filter: ${f}`, `-webkit-backdrop-filter: ${f}`);
+    const m =
+      a.glassFade === 'top' ? 'linear-gradient(to bottom, transparent, #000 55%)'
+      : a.glassFade === 'bottom' ? 'linear-gradient(to top, transparent, #000 55%)'
+      : a.glassFade === 'both' ? 'linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent)'
+      : '';
+    if (m) parts.push(`mask-image: ${m}`, `-webkit-mask-image: ${m}`);
+  }
+  if (a.strokeW) parts.push(`border: ${a.strokeW}px solid ${a.strokeColor ?? 'var(--text)'}`);
+  if (a.shape === 'box' && a.radius != null) parts.push(`border-radius: ${a.radius}px`);
+  if (a.blur) parts.push(`filter: blur(${a.blur}px)`);
+  const halo = a.fill === 'halo' ? [`inset 0 0 0 1px color-mix(in srgb, ${c1} 84%, #000)`, '0 30px 70px -30px rgba(0, 0, 0, 0.45)'] : [];
+  const rim = glass && !a.glassFade ? ['inset 0 1px 0 color-mix(in srgb, #fff 14%, transparent)', 'inset 0 0 0 1px color-mix(in srgb, #fff 6%, transparent)'] : [];
+  const shadow = a.fill === 'glow' ? '' : [...halo, ...rim, a.shadow ? SHADOWS[a.shadow] ?? '' : '', glowShadow(a, c1)].filter(Boolean).join(', ');
+  if (shadow) parts.push(`box-shadow: ${shadow}`);
+  return { parts, ownLeft: !!a.span, ownTop: !!a.dock };
+};
+
+// Badges marked inHeader sit in the header bar right after the logo, so they follow the logo
+// at every screen width instead of being placed by % and running into it.
+const headerBadges = added.filter((a) => a.type === 'badge' && a.inHeader && !a.hide);
+const badgeSpan = (b: AddedItem) =>
+  `<span class="add-badge hdr-badge ${extrasClasses('badge', b).join(' ')}" style="--k: ${b.size}">${badgeHtml(b)}</span>`;
+// The logo is the first <span> in the header, so the badges go right after it.
+const withHeaderBadges = (html: string) => (headerBadges.length ? html.replace('</span>', `</span>${headerBadges.map(badgeSpan).join('')}`) : html);
+
+// ---- Design size: the page was designed on a canvas of this size, and is always shown at its
+// real size (no zooming; --s stays 1). Each item is anchored to the nearest edge (or the middle),
+// so on bigger windows the extra space goes to the edges, not between items: the header stays at
+// the top, the bottom bar at the bottom, the cards on the right.
+const design = { w: 1544, h: 735, ...(settings as any).design };
+// Footer line (home.json "footer"): e.g. "© 2026 Skauden" and the email address.
+const footer = (settings as any).footer as { text: string; email: string } | undefined;
+// `pin` overrides the nearest-edge rule (home.json "pinY": "top" | "middle" | "bottom"),
+// e.g. the photo stands on the bottom of the page on every window height.
+const place = (v: number, total: number, near: number, pin?: 'start' | 'middle' | 'end') => {
+  const px = (n: number) => `var(--s, 1) * ${Math.round(n * total) / 100}px`;
+  const to = pin ?? (v < near ? 'start' : v > 100 - near ? 'end' : 'middle');
+  if (to === 'start') return `calc(${px(v)})`;
+  if (to === 'end') return `calc(100% - ${px(100 - v)})`;
+  return `calc(50% + ${px(v - 50)})`;
+};
+const PIN_Y: Record<string, 'start' | 'middle' | 'end'> = { top: 'start', middle: 'middle', bottom: 'end' };
+
+// The background pattern's cells scale with the design too.
+const bgRaw = bgAttrs(settings.bg);
+const bgScaled = { ...bgRaw, style: bgRaw.style.replace(/--bgx-size: ([d.]+)px/, '--bgx-size: calc($1px * var(--s, 1))') };
+
+const addAttrs = (a: AddedItem) => {
+  const sh = a.type === 'shape' ? shapeStyle(a) : null;
+  return {
+  class: `add add-${a.type}${a.type === 'shape' ? ` shape-${a.shape ?? 'circle'}` : ''}${a.type === 'header' ? ` hdr-${a.variant ?? 'bar'}` : ''}${a.type === 'feed' ? feedClasses(a).filter(([, on]) => on).map(([c]) => ` ${c}`).join('') : ''}${extrasClasses(a.type, a).map((c) => ` ${c}`).join('')}${a.type === 'button' && a.bw ? ' btn-w' : ''}${a.type === 'button' ? buttonClasses(a).map((c) => ` ${c}`).join('') : ''}${(a.type === 'text' || a.type === 'heading') && a.wrap ? ' wrap' : ''}`,
+  ...(a.type === 'feed' ? { 'data-speed': String(a.speed ?? 28), 'data-dir': a.dir ?? 'up', 'data-hover-go': a.hoverGo ? '1' : '' } : {}),
+  style: [
+    a.type === 'header' || sh?.ownLeft ? '' : `left: ${place(a.x, design.w, 33)}`,
+    sh?.ownTop ? '' : `top: ${place(a.y, design.h, 15, PIN_Y[a.pinY])}`,
+    `z-index: ${z(a.id)}`,
+    `--k: ${a.size}`,
+    a.color ? `--c: ${a.color}` : '',
+    a.color && a.type === 'button' ? `--ink: ${inkFor(a.color)}` : '',
+    a.type === 'header' && a.fontSize ? `--hfs: ${a.fontSize}px` : '',
+    a.type === 'header' && a.linkColor ? `--hl-c: ${a.linkColor}` : '',
+    a.type === 'header' && a.linkWeight ? `--hl-w: ${a.linkWeight}` : '',
+    a.type === 'feed' && a.fw ? `--fw: ${a.fw}px` : '',
+    a.type === 'feed' && a.fh ? `--fh: ${a.fh}px` : '',
+    a.type === 'image' && fadeMask(a) ? `mask-image: ${fadeMask(a)}; mask-composite: intersect` : '',
+    a.type === 'socials' && a.soGap != null ? `--so-gap: ${a.soGap}px` : '',
+    a.type === 'button' && a.bw ? `--bw: ${a.bw}px` : '',
+    a.type === 'feed' ? feedStyleVars(a).filter(([, v]) => v != null).map(([k, v]) => `${k}: ${v}`).join('; ') : '',
+    ...(a.type === 'text' || a.type === 'heading' ? textStyle(a) : []),
+    ...(a.type === 'button' ? buttonStyle(a) : []),
+    ...(sh ? sh.parts : []),
+    (a.type === 'image' || a.type === 'shape') && a.rotate ? `rotate: ${a.rotate}deg` : '',
+    a.opacity != null && a.opacity < 1 ? `opacity: ${a.opacity}` : '',
+  ]
+    .filter(Boolean)
+    .join('; '),
+  ...(a.showIn ? { 'data-show-in': a.showIn } : {}),
+  ...(a.hide ? { 'data-hide': '' } : {}),
+  };
+};
+---
+
+<main style={vars} data-hero data-design-w={design.w} data-design-h={design.h}>
+  {/* Page background (theme lab): a pattern or soft light behind everything. */}
+  <div class="site-bg" aria-hidden="true" data-site-bg {...bgScaled}></div>
+  <Fragment set:html={`<style>${BG_CSS}</style>`} />
+  {!layout.photo?.hidden && <div class="glow" aria-hidden="true"></div>}
+  {/* Same box as the photo, so the circle stays behind the head when the photo moves. */}
+  {
+    circle.show && (
+      <div class="circle-box" aria-hidden="true" style={`z-index: ${z('circle')}`}>
+        <div class="circle" data-circle data-style={circle.style ?? 'gradient'} hidden={!circle.show} {...lay('circle', false)} />
+      </div>
+    )
+  }
+
+  {/* Left out when hidden in the Builder, so the browser doesn't download it. */}
+  {!layout.photo?.hidden && <Image
+    class="photo"
+    src={photo}
+    alt="Portrait of Skauden"
+    widths={[600, 900, 1080]}
+    sizes="80vh"
+    format="webp"
+    quality={85}
+    loading="eager"
+    fetchpriority="high"
+    data-photo
+    {...lay('photo', false)}
+  />}
+
+  <div class="content">
+    <div class="intro" data-intro {...lay('intro', false)}>
+      <h1 class="lay" {...lay('headline')}>{texts.headline}</h1>
+      <p class="description lay" {...lay('description')}>{texts.description}</p>
+      <p class="available lay" {...lay('available')}>
+        <i aria-hidden="true"></i><span>{texts.available}</span>
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary lay" href={`mailto:${texts.email}`} {...lay('primaryButton')}>
+          <span>{texts.primaryButton}</span>
+        </a>
+        <a class="btn btn-secondary lay" href="#" {...lay('secondaryButton')}>
+          <span>{texts.secondaryButton}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  {!layout.cards?.hidden && (
+    <aside class="projects lay" data-cards {...lay('cards')}>
+      <ProjectFeed />
+    </aside>
+  )}
+
+  <div class="bottom">
+    <ul class="socials lay" {...lay('socials')}>
+      {
+        socials.map((s) => (
+          <li>
+            <a href={s.href} aria-label={s.name} title={s.name}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={s.icon.path} />
+              </svg>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <a class="email lay" href={`mailto:${texts.email}`} {...lay('email')}><span>{texts.email}</span></a>
+  </div>
+
+  {/* Items added in the Builder, in layer order (later = on top). */}
+  <div class="added" data-added-layer>
+    {
+      added.map((a) => {
+        if (a.type === 'badge' && a.inHeader) return null; // drawn inside the header, next to the logo
+        if (a.type === 'button') return <a {...addAttrs(a)} href={linkHref(a.href)}><Fragment set:html={iconSvg(a.icon)} /><span class="btn-label">{a.text}</span></a>;
+        if (a.type === 'image')
+          return addedImages[a.id] ? (
+            <div {...addAttrs(a)}>
+              <Image src={addedImages[a.id]!} alt="" widths={[400, 800, 1200]} sizes={`${Math.round(240 * a.size)}px`} format="webp" quality={85} style={imageImgStyle(a) || undefined} loading="eager" />
+            </div>
+          ) : null;
+        if (a.type === 'shape') return <div {...addAttrs(a)} aria-hidden="true" />;
+        if (a.type === 'header')
+          return (
+            <header {...addAttrs(a)} data-align={a.align ?? 'right'} set:html={withHeaderBadges(headerHtml(a))} />
+          );
+        if (a.type === 'feed') return <section {...addAttrs(a)} aria-label={a.text || 'Cards'} set:html={feedHtml(a)} />;
+        if (a.type === 'badge') return <div {...addAttrs(a)} set:html={badgeHtml(a)} />;
+        if (a.type === 'socials') return <nav {...addAttrs(a)} aria-label="Social links" set:html={socialsHtml(a)} />;
+        if (a.type === 'email') return <div {...addAttrs(a)} set:html={emailHtml(a)} />;
+        if (a.type === 'mode') return <div {...addAttrs(a)} set:html={modeHtml(a)} />;
+        return <div {...addAttrs(a)}>{a.text}</div>;
+      })
+    }
+  </div>
+
+  {/* Footer line at the bottom centre, like Scanimation's About page: name and year, then the email. */}
+  {
+    footer && (
+      <footer class="site-foot" style={`z-index: ${order.length + 2}`}>
+        <span>{footer.text}</span>
+        <span aria-hidden="true">·</span>
+        <a href={`mailto:${footer.email}`} title={`Write to ${footer.email}`}>{footer.email}</a>
+      </footer>
+    )
+  }
+</main>
+<script>
+  // Scrolling cards (added in the Builder) start moving.
+  import { runFeeds } from '../lib/feed';
+  import { runExtras } from '../lib/extras';
+  import { runBackgrounds } from '../lib/backgrounds';
+  runFeeds();
+  runExtras();
+  runBackgrounds();
+</script>
+<style>
+  /* Black background in dark mode (front page). */
+  :global([data-theme='dark'] body) {
+    --bg: #000000;
+    --glow-strong: rgba(255, 255, 255, 0.07);
+    background: #000000;
+  }
+
+  :global([data-theme='light'] body) {
+    --glow-strong: rgba(0, 0, 0, 0.05);
+  }
+  /* Header floats over the hero so the photo can run to the top edge. */
+  :global(body > header) {
+    position: relative;
+    z-index: 10;
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  main {
+    position: relative;
+    grid-row: 1 / 3;
+    grid-column: 1;
+    display: grid;
+    width: 100%;
+    /* The Builder draws the page with no separate site header (the header is an added item). */
+    padding: clamp(20px, 4cqh, 40px) clamp(20px, 3.5cqw, 56px) clamp(20px, 4cqh, 40px);
+    min-height: 0;
+    overflow: hidden;
+    /* Keeps the layers' z-index inside the hero, under the header. */
+    isolation: isolate;
+    /* Sizes in cqw / cqh are % of this page box, as in the Builder's page frame. */
+    container-type: size;
+  }
+
+  .glow {
+    position: absolute;
+    left: var(--photo-x, 50%);
+    top: 55%;
+    width: min(80cqh, 70cqw);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--glow-strong), transparent 65%);
+    pointer-events: none;
+  }
+
+  .photo {
+    position: absolute;
+    left: var(--photo-x, 50%);
+    bottom: var(--photo-bottom, 0%);
+    height: var(--photo-h, 80%);
+    width: auto;
+    max-width: none;
+    translate: -50% 0;
+    object-fit: cover;
+    object-position: top center;
+    pointer-events: none;
+    user-select: none;
+    /* Fade the bottom and the side edges where the shirt is cut off. */
+    mask-image:
+      linear-gradient(to bottom, #000 93%, transparent 100%),
+      linear-gradient(to right, transparent 0%, #000 10%, #000 84%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  /* Gradient circle behind the head: lit from the top-left, darker toward the bottom,
+     with a soft glow around it. Colour, size, position and glow come from the settings. */
+  .circle-box {
+    position: absolute;
+    left: var(--photo-x, 50%);
+    bottom: var(--photo-bottom, 0%);
+    height: var(--photo-h, 80%);
+    aspect-ratio: 1;
+    translate: -50% 0;
+    pointer-events: none;
+  }
+
+  .circle {
+    position: absolute;
+    left: var(--circle-x, 52%);
+    top: var(--circle-y, 30%);
+    width: var(--circle-size, 62%);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 32% 26%,
+        color-mix(in srgb, var(--circle-color) 55%, white) 0%,
+        var(--circle-color) 38%,
+        color-mix(in srgb, var(--circle-color) 45%, black) 78%,
+        color-mix(in srgb, var(--circle-color) 25%, black) 100%);
+    box-shadow:
+      0 0 calc(120px * var(--circle-glow, 0.6)) calc(10px * var(--circle-glow, 0.6))
+        color-mix(in srgb, var(--circle-color) calc(var(--circle-glow, 0.6) * 70%), transparent),
+      0 0 calc(320px * var(--circle-glow, 0.6)) calc(40px * var(--circle-glow, 0.6))
+        color-mix(in srgb, var(--circle-color) calc(var(--circle-glow, 0.6) * 35%), transparent);
+  }
+
+  .circle[hidden] {
+    display: none;
+  }
+
+  /* Solid: one flat colour, same glow. */
+  .circle[data-style='solid'] {
+    background: var(--circle-color);
+  }
+
+  /* Glow: just the colour, fading out softly from the centre, no hard edge. */
+  .circle[data-style='glow'] {
+    background: radial-gradient(
+      circle closest-side,
+      var(--circle-color) 0%,
+      color-mix(in srgb, var(--circle-color) 85%, transparent) 30%,
+      color-mix(in srgb, var(--circle-color) 45%, transparent) 58%,
+      color-mix(in srgb, var(--circle-color) 15%, transparent) 80%,
+      transparent 100%
+    );
+    box-shadow: none;
+    scale: 1.4;
+    opacity: calc(0.5 + var(--circle-glow, 0.6) * 0.5);
+  }
+
+  .content {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 32px;
+  }
+
+  /* Left section. Position, overall size and width come from the settings (Builder). */
+  .intro {
+    max-width: var(--intro-w, 600px);
+    translate: var(--intro-x, 0) var(--intro-y, 0);
+    zoom: var(--intro-scale, 1);
+    text-shadow: 0 1px 18px color-mix(in srgb, var(--bg) 70%, transparent);
+  }
+
+  h1 {
+    margin: 0 0 clamp(16px, 3cqh, 24px);
+    font-size: calc(clamp(48px, 6.6cqw, 104px) * var(--s-headline, 1));
+    white-space: pre-line;
+    font-weight: 650;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    text-shadow: 0 2px 30px var(--bg);
+  }
+
+  .description {
+    max-width: 44ch;
+    margin: 0 0 clamp(14px, 2.4cqh, 20px);
+    font-size: calc(clamp(15px, 1.2cqw, 18px) * var(--s-description, 1));
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .available {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 clamp(20px, 3.6cqh, 32px);
+    font-size: calc(15px * var(--s-available, 1));
+    font-weight: 500;
+  }
+
+  .available i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.25), 0 0 12px rgba(74, 222, 128, 0.8);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: clamp(20px, 3.6cqh, 32px);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: calc(46px * var(--s-buttons, 1));
+    padding: 0 calc(20px * var(--s-buttons, 1));
+    border-radius: 999px;
+    font-size: calc(15px * var(--s-buttons, 1));
+    font-weight: 500;
+    text-decoration: none;
+    transition: transform 0.15s, background-color 0.15s, opacity 0.15s;
+  }
+
+  .btn:active {
+    transform: translate(var(--el-x, 0px), var(--el-y, 0px)) scale(calc(var(--el-k, 1) * 0.98));
+  }
+
+  .btn svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.15s;
+  }
+
+  .btn-primary {
+    background: var(--primary-bg);
+    color: var(--primary-ink);
+  }
+
+  .btn-primary:hover {
+    opacity: 0.88;
+  }
+
+  .btn-secondary:hover svg {
+    transform: translateX(3px);
+  }
+
+  .btn-secondary {
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    background: color-mix(in srgb, var(--bg) 60%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  .btn-secondary:hover {
+    background: var(--elevated);
+  }
+
+  /* Right column: auto-scrolling project cards. */
+  .projects {
+    position: absolute;
+    top: calc(52px + clamp(20px, 4cqh, 40px));
+    right: var(--cards-right, 6cqw);
+    bottom: clamp(20px, 4cqh, 36px);
+    width: var(--cards-w, 360px);
+  }
+
+  /* Bottom centre: icons on top, email as a small footer line at the very bottom. */
+  /* Full width (no transform), so the icons and the email can each be stacked on their own. */
+  .bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .bottom > * {
+    pointer-events: auto;
+  }
+
+  .socials {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .socials a {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--bg) 50%, transparent);
+    backdrop-filter: blur(8px);
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  .socials a:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  .socials svg {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+  }
+
+  .email {
+    font-size: calc(12px * var(--s-email, 1));
+    line-height: 16px;
+    white-space: nowrap;
+    color: var(--muted);
+    text-decoration: none;
+    text-underline-offset: 4px;
+    user-select: all;
+    text-shadow: 0 1px 12px var(--bg);
+  }
+
+  .email:hover {
+    color: var(--text);
+    text-decoration: underline;
+  }  /* Builder overrides: move (cqw / cqh) and scale any element without changing the layout around it. */
+  .lay {
+    transform: translate(var(--el-x, 0px), var(--el-y, 0px)) scale(var(--el-k, 1));
+  }
+
+  .intro .lay {
+    transform-origin: left center;
+  }
+
+  /* Global: items the Builder adds later are made in the browser, without this file's scope. */
+  main :global([data-hide]) {
+    display: none !important;
+  }
+
+  /* The soft glow belongs to the photo: gone when the photo is deleted. */
+  main:has(> .photo[data-hide]) .glow {
+    display: none;
+  }
+
+  /* Footer line, same look as Scanimation's About page footer: small grey text at the bottom
+     centre, a soft shadow so the grid never makes it hard to read, the email selectable. */
+  .site-foot {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+    color: #a3a3a3;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.9), 0 0 14px rgb(0 0 0 / 0.85);
+  }
+
+  .site-foot a {
+    color: inherit;
+    text-decoration: none;
+    text-underline-offset: 4px;
+    user-select: all;
+    transition: color 0.15s;
+  }
+
+  .site-foot a:hover {
+    color: #f5f5f5;
+    text-decoration: underline;
+  }
+
+  :global([data-theme='light']) .site-foot {
+    color: #737373;
+    text-shadow: 0 1px 1px rgb(255 255 255 / 0.9), 0 0 14px rgb(255 255 255 / 0.9);
+  }
+
+  :global([data-theme='light']) .site-foot a:hover {
+    color: #0a0a0a;
+  }
+
+  /* Items added in the Builder. Each is placed by its centre. */
+  /* No z-index here: each added item is stacked with the rest of the page. */
+  .added {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .added :global(.add) {
+    position: absolute;
+    translate: -50% -50%;
+    pointer-events: auto;
+    /* The whole design scales together with the window (--s, see the script after <main>). */
+    scale: var(--s, 1);
+  }
+
+  /* Only in dark / only in light mode: shrinks away in the other mode (--is-light is 0 or 1). */
+  .added :global(.add[data-show-in='dark']) {
+    transform: scale(calc(1 - var(--is-light, 0)));
+    opacity: calc(1 - var(--is-light, 0));
+    transition: transform 0.35s ease, opacity 0.35s ease;
+  }
+
+  .added :global(.add[data-show-in='light']) {
+    transform: scale(var(--is-light, 0));
+    opacity: var(--is-light, 0);
+    transition: transform 0.35s ease, opacity 0.35s ease;
+  }
+
+  .added :global(.add-text) {
+    font-size: calc(18px * var(--k, 1));
+    line-height: 1.5;
+    white-space: pre;
+    color: var(--c, var(--muted));
+  }
+
+  .added :global(.add-heading) {
+    font-size: calc(48px * var(--k, 1));
+    font-weight: 650;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    white-space: pre;
+    color: var(--c, var(--text));
+  }
+
+  .added :global(.add-button) {
+    display: inline-flex;
+    align-items: center;
+    height: calc(46px * var(--k, 1));
+    padding: 0 calc(20px * var(--k, 1));
+    border-radius: var(--btn-radius, 999px);
+    font-size: calc(15px * var(--k, 1));
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--ink, var(--primary-ink));
+    background: var(--c, var(--primary-bg));
+    transition: opacity 0.15s;
+  }
+
+  .added :global(.add-button:hover) {
+    opacity: 0.88;
+  }
+
+  /* Button options from the Builder: own corners, text colour, outline / text-only, icon. */
+  .added :global(.add-button) {
+    gap: 0.5em;
+    border: 1px solid transparent;
+    border-radius: var(--b-r, var(--btn-radius, 999px));
+    color: var(--tc, var(--ink, var(--primary-ink)));
+  }
+
+  .added :global(.add-button.btn-outline) {
+    color: var(--tc, var(--c, var(--text)));
+    background: transparent;
+    border-color: var(--c, var(--border-strong));
+  }
+
+  /* ---------- light / dark switch ---------- */
+  .added :global(.add-mode) {
+    --md: calc(40px * var(--k, 1));
+    color: var(--c, var(--text));
+  }
+
+  .added :global(.md-btn) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55em;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    font-size: calc(14px * var(--k, 1));
+    font-weight: 500;
+    color: inherit;
+    background: none;
+    cursor: pointer;
+  }
+
+  .added :global(.md-ico) {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--md);
+    height: var(--md);
+    flex: none;
+    border-radius: 50%;
+  }
+
+  .added :global(.md-ico svg) {
+    position: absolute;
+    width: 46%;
+    height: 46%;
+    transition: opacity 0.3s, rotate 0.4s cubic-bezier(.2,.8,.2,1), scale 0.4s cubic-bezier(.2,.8,.2,1);
+  }
+
+  /* It shows the mode the page is in: the moon in dark mode, the sun in light mode. */
+  .added :global(.md-moon) {
+    opacity: calc(1 - var(--is-light, 0));
+    rotate: calc(var(--is-light, 0) * 90deg);
+    scale: calc(1 - var(--is-light, 0) * 0.5);
+  }
+
+  .added :global(.md-sun) {
+    opacity: var(--is-light, 0);
+    rotate: calc((1 - var(--is-light, 0)) * -90deg);
+    scale: calc(0.5 + var(--is-light, 0) * 0.5);
+  }
+
+  .added :global(.md-icon .md-ico),
+  .added :global(.md-label .md-ico) {
+    border: 1px solid var(--border-strong);
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .added :global(.md-icon .md-btn:hover .md-ico),
+  .added :global(.md-label .md-btn:hover .md-ico) {
+    border-color: var(--c, var(--text));
+  }
+
+  .added :global(.md-say) {
+    display: grid;
+  }
+
+  .added :global(.md-say > span) {
+    grid-area: 1 / 1;
+    transition: opacity 0.25s;
+  }
+
+  .added :global(.md-say-d) {
+    opacity: calc(1 - var(--is-light, 0));
+  }
+
+  .added :global(.md-say-l) {
+    opacity: var(--is-light, 0);
+  }
+
+  /* Sliding switch: the knob carries the icon and slides right in light mode. */
+  .added :global(.md-track) {
+    position: relative;
+    display: block;
+    width: calc(var(--md) * 1.8);
+    height: var(--md);
+    padding: calc(var(--md) * 0.1);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--elevated);
+  }
+
+  .added :global(.md-knob) {
+    display: block;
+    width: calc(var(--md) * 0.8 - 2px);
+    height: calc(var(--md) * 0.8 - 2px);
+    border-radius: 50%;
+    color: var(--bg);
+    background: var(--c, var(--text));
+    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.35);
+    translate: calc(var(--is-light, 0) * var(--md) * 0.8);
+    transition: translate 0.35s cubic-bezier(.2,.8,.2,1);
+  }
+
+  .added :global(.md-knob .md-ico) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .added :global(.md-knob .md-ico svg) {
+    width: 58%;
+    height: 58%;
+  }
+
+  /* Button with its own width (dragged in the Builder): the label stays centred. */
+  .added :global(.add-button.btn-w) {
+    width: calc(var(--bw) * var(--k, 1));
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .added :global(.add-button.btn-ghost) {
+    color: var(--tc, var(--c, var(--text)));
+    background: transparent;
+  }
+
+  .added :global(.add-button.icon-right) {
+    flex-direction: row-reverse;
+  }
+
+  .added :global(.add-button.icon-only) {
+    width: calc(46px * var(--k, 1));
+    padding: 0;
+    justify-content: center;
+  }
+
+  .added :global(.add-button.icon-only .btn-label) {
+    display: none;
+  }
+
+  .added :global(.add-button .h-ico) {
+    width: 1.15em;
+    height: 1.15em;
+    flex: none;
+  }
+
+  /* Text with a wrap width: long lines break at that width. */
+  .added :global(.add-text.wrap),
+  .added :global(.add-heading.wrap) {
+    white-space: pre-wrap;
+  }
+
+  .added :global(.add-image) {
+    width: calc(240px * var(--k, 1));
+  }
+
+  .added :global(.add-image img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+
+  .added :global(.add-shape) {
+    width: calc(120px * var(--k, 1));
+    aspect-ratio: 1;
+    background: var(--c, var(--accent));
+  }
+
+  .added :global(.shape-circle) {
+    border-radius: 50%;
+  }
+
+  .added :global(.shape-box) {
+    border-radius: calc(16px * var(--k, 1));
+  }
+
+  .added :global(.shape-pill) {
+    width: calc(200px * var(--k, 1));
+    aspect-ratio: 5 / 2;
+    border-radius: 999px;
+  }
+
+  .added :global(.shape-triangle) {
+    aspect-ratio: 120 / 104;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+
+  .added :global(.shape-star) {
+    clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  }
+
+  /* Header: the site's menu bar, full width at the top (drag it up or down). */
+  .added :global(.add-header) {
+    left: 0;
+    right: auto;
+    /* Scaled from its top-left corner and as wide as the page after scaling. */
+    width: calc(100% / var(--s, 1));
+    transform-origin: 0 0;
+    translate: 0 0;
+    display: flex;
+    align-items: center;
+    gap: calc(28px * var(--k, 1));
+    height: calc(64px * var(--k, 1));
+    padding: 0 clamp(18px, 4cqw, 56px);
+    font-size: var(--hfs, calc(14px * var(--k, 1)));
+    color: var(--text);
+    background: var(--c, color-mix(in srgb, var(--surface) 85%, transparent));
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+  }
+
+  .added :global(.add-header.hdr-pill) {
+    transform-origin: 50% 0;
+    left: 50%;
+    right: auto;
+    width: min(92%, 980px);
+    margin-top: calc(14px * var(--k, 1));
+    translate: -50% 0;
+    border: 1px solid var(--border);
+    border-radius: var(--btn-radius, 999px);
+  }
+
+  .added :global(.add-header.hdr-clear) {
+    background: var(--c, transparent);
+    border-color: transparent;
+    backdrop-filter: none;
+  }
+
+  .added :global(.hdr-logo) {
+    font-size: 1.15em;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  /* Links fill the middle; data-align puts them left, centre or right (default). */
+  .added :global(.hdr-links) {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: calc(22px * var(--k, 1));
+  }
+
+  .added :global(.add-header[data-align='left'] .hdr-links) {
+    justify-content: flex-start;
+  }
+
+  .added :global(.add-header[data-align='center'] .hdr-links) {
+    justify-content: center;
+  }
+
+  .added :global(.hdr-links a) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    /* Grey unless a colour / boldness is set in the header panel. */
+    color: var(--hl-c, var(--muted));
+    font-weight: var(--hl-w, inherit);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .added :global(.hdr-links a:hover) {
+    color: var(--text);
+  }
+
+  /* With its own colour, hovering just dims it a little. */
+  .added :global(.add-header[style*='--hl-c'] .hdr-links a:hover) {
+    color: var(--hl-c);
+    opacity: 0.72;
+  }
+
+  .added :global(.add-header .h-ico) {
+    width: 1.15em;
+    height: 1.15em;
+    flex: none;
+  }
+
+  .added :global(.hdr-links a.icon-only .h-ico) {
+    width: 1.3em;
+    height: 1.3em;
+  }
+
+  .added :global(.hdr-btns) {
+    display: flex;
+    gap: 0.6em;
+  }
+
+  /* Light / dark switch in the header: sized from the header's text. */
+  .added :global(.hdr-mode) {
+    --md: 2.3em;
+    display: flex;
+    align-items: center;
+    color: var(--text);
+  }
+
+  .added :global(.hdr-mode .md-btn) {
+    font-size: 1em;
+  }
+
+  .added :global(.hdr-btns:empty) {
+    display: none;
+  }
+
+  .added :global(.hdr-logo[hidden]) {
+    display: none;
+  }
+
+  .added :global(.hdr-cta) {
+    gap: 0.45em;
+    border: 1px solid var(--primary-bg);
+  }
+
+  .added :global(.hdr-cta.icon-only) {
+    width: 2.5em;
+    padding: 0 !important;
+    justify-content: center;
+  }
+
+  .added :global(.hdr-cta.outline) {
+    color: var(--text);
+    border-color: var(--border-strong);
+    background: transparent;
+  }
+
+  .added :global(.hdr-cta) {
+    display: inline-flex;
+    align-items: center;
+    height: 2.5em;
+    padding: 0 1.1em;
+    border-radius: var(--btn-radius, 999px);
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--primary-ink);
+    background: var(--primary-bg);
+  }
+
+  .added :global(.shape-line) {
+    width: calc(240px * var(--k, 1));
+    height: 2px;
+    aspect-ratio: auto;
+  }
+  /* ---------- scrolling cards (added) ---------- */
+  .added :global(.add-feed) {
+    display: flex;
+    flex-direction: column;
+    width: var(--fw, 340px);
+    height: var(--fh, 460px);
+    scale: calc(var(--k, 1) * var(--s, 1));
+  }
+
+  .added :global(.add-feed .feed-head) {
+    display: flex;
+    flex: none;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    padding: 0 4px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--c, var(--text));
+  }
+
+  .added :global(.add-feed .feed-hint) {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .added :global(.add-feed .feed-view) {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    position: relative;
+    /* The cards fade themselves step by step; this only softens the very top and bottom. */
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 91%, transparent 100%);
+    outline: none;
+  }
+
+  .added :global(.add-feed .feed-view::-webkit-scrollbar) {
+    display: none;
+  }
+
+  .added :global(.add-feed .feed-list) {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: calc(100% / var(--f-focus, 1.08));
+    margin: 0 auto;
+    padding: 0 0 12px;
+    list-style: none;
+  }
+
+  .added :global(.add-feed .fc) {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    backdrop-filter: blur(12px);
+    position: relative;
+    transform-origin: center;
+    will-change: transform, opacity;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+
+  .added :global(.add-feed.fc-solid .fc) {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+
+  .added :global(.add-feed.fc-outline .fc) {
+    border-color: var(--border-strong);
+    background: transparent;
+    backdrop-filter: none;
+  }
+
+  .added :global(.add-feed .fc:hover) {
+    border-color: var(--border-strong);
+    background: var(--elevated);
+  }
+
+  .added :global(.add-feed .fc-top) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .added :global(.add-feed .fc-icon) {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    font-size: 14px;
+    font-weight: 650;
+    color: #fff;
+    background: linear-gradient(135deg, hsl(var(--h) 80% 58%), hsl(calc(var(--h) + 40) 75% 38%));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+  }
+
+  .added :global(.add-feed .fc-title) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .added :global(.add-feed .fc-title h3) {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  .added :global(.add-feed .fc-title span) {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .added :global(.add-feed .fc-badge) {
+    flex-shrink: 0;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+  }
+
+  .added :global(.add-feed .fc-badge.live) {
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.12);
+  }
+
+  .added :global(.add-feed .fc-badge.beta) {
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.12);
+  }
+
+  .added :global(.add-feed .fc-badge.new) {
+    color: #93c5fd;
+    background: rgba(147, 197, 253, 0.12);
+  }
+
+  .added :global(.add-feed .fc-text) {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .added :global(.add-feed .fc-stat) {
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .added :global(.add-feed .fc-meta) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .added :global(.add-feed .fc-meta span) {
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  /* ---------- scrolling cards: look settings ---------- */
+  .added :global(.add-feed .feed-list) {
+    gap: var(--f-gap, 12px);
+    padding-bottom: var(--f-gap, 12px);
+  }
+
+  .added :global(.add-feed .fc) {
+    display: block;
+    padding: var(--f-pad, 16px);
+    border-color: var(--f-border, var(--border));
+    border-radius: var(--f-radius, 16px);
+    zoom: var(--f-zoom, 1);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .added :global(.add-feed .fc-title h3) {
+    color: var(--f-title, var(--text));
+  }
+
+  .added :global(.add-feed[style*='--f-bg'] .fc) {
+    background: var(--f-bg);
+    backdrop-filter: none;
+  }
+
+  .added :global(.add-feed.fc-icon-round .fc-icon) {
+    border-radius: 50%;
+  }
+
+  .added :global(.add-feed.fc-no-icon .fc-icon),
+  .added :global(.add-feed.fc-no-text .fc-text),
+  .added :global(.add-feed.fc-no-stat .fc-stat),
+  .added :global(.add-feed.fc-no-meta .fc-meta) {
+    display: none;
+  }
+
+  .added :global(.add-feed.fc-no-fade .feed-view) {
+    mask-image: none;
+  }
+
+  .added :global(.add-feed .fc-link:hover h3) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* ---------- status badge ("Available for hire") ---------- */
+  .added :global(.add-badge) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65em;
+    padding: 0.5em 0.95em 0.5em 0.8em;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: calc(13px * var(--k, 1));
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.005em;
+    white-space: nowrap;
+    color: color-mix(in srgb, var(--text) 88%, transparent);
+    background: color-mix(in srgb, var(--surface) 65%, transparent);
+    backdrop-filter: blur(10px);
+  }
+
+  /* Badge inside the header: a bit closer to the logo than the header's normal gap. */
+  .added :global(.hdr-badge) {
+    margin-left: calc(-12px * var(--k, 1));
+    flex: none;
+  }
+
+  .added :global(.add-badge.bd-plain) {
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    backdrop-filter: none;
+  }
+
+  .added :global(.add-badge .bd-dot) {
+    position: relative;
+    flex: none;
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    background: var(--c, #22c55e);
+    box-shadow: 0 0 0.6em color-mix(in srgb, var(--c, #22c55e) 70%, transparent);
+  }
+
+  .added :global(.add-badge .bd-dot::after) {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--c, #22c55e);
+    animation: bd-pulse 2.2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  }
+
+  .added :global(.add-badge.bd-still .bd-dot::after) {
+    display: none;
+  }
+
+  @keyframes bd-pulse {
+    0% { opacity: 0.55; scale: 1; }
+    80%, 100% { opacity: 0; scale: 2.8; }
+  }
+
+  /* ---------- social links ---------- */
+  .added :global(.add-socials) {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--so-gap, 10px) * var(--k, 1));
+  }
+
+  .added :global(.add-socials .so-link) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    width: calc(42px * var(--k, 1));
+    height: calc(42px * var(--k, 1));
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    font-size: calc(14px * var(--k, 1));
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--c, var(--muted));
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+    backdrop-filter: blur(10px);
+    transition: color 0.2s, border-color 0.2s, background-color 0.2s, transform 0.2s;
+  }
+
+  .added :global(.add-socials .so-link:hover) {
+    color: var(--text);
+    border-color: var(--border-strong);
+    background: var(--elevated);
+    transform: translateY(-2px);
+  }
+
+  .added :global(.add-socials .so-link .h-ico) {
+    width: calc(18px * var(--k, 1));
+    height: calc(18px * var(--k, 1));
+    flex: none;
+  }
+
+  .added :global(.add-socials .so-label) {
+    display: none;
+  }
+
+  .added :global(.add-socials.so-square .so-link) {
+    border-radius: calc(11px * var(--k, 1));
+  }
+
+  .added :global(.add-socials.so-plain .so-link) {
+    width: auto;
+    height: auto;
+    border-color: transparent;
+    background: none;
+    backdrop-filter: none;
+  }
+
+  .added :global(.add-socials.so-labels .so-link) {
+    width: auto;
+    padding: 0 1.1em 0 0.9em;
+    border-radius: 999px;
+  }
+
+  .added :global(.add-socials.so-labels.so-square .so-link) {
+    border-radius: calc(11px * var(--k, 1));
+  }
+
+  .added :global(.add-socials.so-labels.so-plain .so-link) {
+    padding: 0;
+  }
+
+  .added :global(.add-socials.so-labels .so-label) {
+    display: inline;
+  }
+
+  /* ---------- email ---------- */
+  .added :global(.add-email) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55em;
+    font-size: calc(15px * var(--k, 1));
+    white-space: nowrap;
+  }
+
+  .added :global(.add-email .em-link) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55em;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    text-decoration: none;
+    color: var(--c, var(--text));
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    padding-bottom: 2px;
+    transition: background-size 0.3s ease;
+  }
+
+  .added :global(.add-email .em-link:hover) {
+    background-size: 100% 1px;
+  }
+
+  .added :global(.add-email .em-link .h-ico) {
+    width: 1.1em;
+    height: 1.1em;
+    flex: none;
+    color: var(--muted);
+  }
+
+  .added :global(.add-email .em-copy) {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 1.9em;
+    height: 1.9em;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    background: transparent;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .added :global(.add-email .em-copy:hover) {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  .added :global(.add-email .em-copy svg) {
+    width: 0.95em;
+    height: 0.95em;
+  }
+
+  .added :global(.add-email .em-done) {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    translate: -50% 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    color: var(--primary-ink);
+    background: var(--primary-bg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, translate 0.2s;
+  }
+
+  .added :global(.add-email .em-copy.done .em-done) {
+    opacity: 1;
+    translate: -50% 0;
+  }
+
+  .added :global(.add-email.em-no-icon .em-link .h-ico),
+  .added :global(.add-email.em-no-copy .em-copy) {
+    display: none;
+  }
+
+  /* ---------- small polish ---------- */
+  .added :global(.add-heading) {
+    font-kerning: normal;
+    text-rendering: optimizeLegibility;
+  }
+
+  .added :global(.add-button) {
+    transition: opacity 0.15s, transform 0.2s, box-shadow 0.25s;
+  }
+
+  .added :global(.add-button:not(.btn-ghost):hover) {
+    opacity: 1;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px -12px color-mix(in srgb, var(--c, var(--text)) 70%, transparent);
+  }
+
+  .added :global(.hdr-links a) {
+    transition: color 0.2s;
+  }
+
+</style>

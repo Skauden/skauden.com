@@ -1,0 +1,355 @@
+{
+  "design": {
+    "w": 1544,
+    "h": 735
+  },
+  "added": [
+    {
+      "id": "x1hse3vuu",
+      "x": 50,
+      "y": 0,
+      "size": 1,
+      "type": "header",
+      "text": "Skauden",
+      "links": [
+        {
+          "label": "Home",
+          "href": "/"
+        },
+        {
+          "label": "Games"
+        },
+        {
+          "label": "SaaS"
+        },
+        {
+          "label": "Web Apps"
+        },
+        {
+          "label": "About"
+        }
+      ],
+      "variant": "clear",
+      "buttons": [],
+      "align": "right",
+      "modeBtn": true,
+      "modeStyle": "switch",
+      "linkColor": "var(--text)"
+    },
+    {
+      "id": "x766okehm",
+      "x": 47.9,
+      "y": 53.5,
+      "size": 2.85,
+      "type": "image",
+      "src": "black-mysterious.png",
+      "contain": true,
+      "fadeR": 16,
+      "fadeB": 22,
+      "pinY": "bottom"
+    },
+    {
+      "id": "x6nj1q3aa",
+      "x": 18.3,
+      "y": 46.5,
+      "size": 2.2,
+      "type": "heading",
+      "text": "SaaS &\nGame Dev.",
+      "font": "geist"
+    },
+    {
+      "id": "xt6j7cz7x",
+      "x": 18.3,
+      "y": 75.7,
+      "size": 1,
+      "type": "button",
+      "text": "See my projects",
+      "href": "#",
+      "btnStyle": "outline",
+      "icon": "arrow",
+      "iconRight": true
+    },
+    {
+      "id": "xur2o1hs9",
+      "x": 83.8,
+      "y": 54.4,
+      "size": 0.99,
+      "type": "feed",
+      "text": "",
+      "cards": [
+        {
+          "title": "Sheru Bhai: The White Lion",
+          "tag": "Android game",
+          "text": "The Sheru Bhai game: play as the white lion, made with Unity for Android phones.",
+          "badge": "Popular",
+          "meta": "Unity · C# · Android",
+          "hue": 40
+        },
+        {
+          "title": "Scanimation",
+          "tag": "Web app",
+          "text": "Drop in 3D characters and animations, retarget them between skeletons and export GLB. Runs fully in the browser, no uploads.",
+          "meta": "TypeScript · FBX · GLB",
+          "hue": 30
+        },
+        {
+          "title": "You Alone",
+          "tag": "Web game",
+          "text": "First-person zombie survival in the browser: hold the boarded-up house as every night brings a bigger wave.",
+          "badge": "Soon",
+          "meta": "TypeScript · Browser",
+          "hue": 355
+        },
+        {
+          "title": "Inpense",
+          "tag": "Mobile app",
+          "text": "Simple, minimal, fast income and expense tracker with budgets, backups and CSV export.",
+          "badge": "Open source",
+          "meta": "Flutter · Dart",
+          "hue": 150,
+          "href": "https://github.com/Skauden/Inpense"
+        },
+        {
+          "title": "Sheru Bhai Fighting Game",
+          "tag": "Android game",
+          "text": "A Sheru Bhai fighting game for Android phones, made with Unity.",
+          "meta": "Unity · C# · Android",
+          "hue": 10
+        },
+        {
+          "title": "Chatspromo",
+          "tag": "Android app",
+          "text": "WhatsApp group tools: grow a group with its invite link, add contacts and send saved messages.",
+          "meta": "Flutter · Dart",
+          "hue": 140
+        },
+        {
+          "title": "Nulanote",
+          "tag": "Mobile app",
+          "text": "A minimal note-taking app.",
+          "badge": "Open source",
+          "meta": "Flutter · Dart",
+          "hue": 260,
+          "href": "https://github.com/Skauden/Nulanote"
+        },
+        {
+          "title": "Autosave Contact",
+          "tag": "Android app",
+          "text": "Extracts WhatsApp group members and auto-saves unknown numbers.",
+          "meta": "Flutter · Dart",
+          "hue": 200
+        }
+      ],
+      "noHint": true,
+      "fh": 679,
+      "contain": true,
+      "shown": 5,
+      "fw": 412,
+      "focus": 1,
+      "edge": 0.6
+    },
+    {
+      "size": 1,
+      "type": "badge",
+      "x": 17.9,
+      "y": 4.3,
+      "text": "Available for hire and business inquiries",
+      "inHeader": true,
+      "id": "xtpm0z3m1"
+    },
+    {
+      "size": 1,
+      "type": "button",
+      "x": 7,
+      "y": 75.7,
+      "text": "Get in touch",
+      "href": "mailto:hello@skauden.com",
+      "icon": "mail",
+      "id": "xy4e3ib75"
+    },
+    {
+      "size": 1.05,
+      "type": "text",
+      "x": 17.6,
+      "y": 66.3,
+      "wrap": 480,
+      "lineHeight": 1.6,
+      "text": "Indie developer behind the popular game \"Sheru Bhai\", now shipping SaaS apps, web apps and more.",
+      "id": "xyngi3l1b"
+    },
+    {
+      "size": 1.08,
+      "type": "socials",
+      "x": 5.4,
+      "y": 93.1,
+      "socials": [
+        {
+          "icon": "github",
+          "href": "https://github.com/Skauden"
+        },
+        {
+          "icon": "discord",
+          "href": "https://discord.com/users/1578819541322960967"
+        }
+      ],
+      "id": "x3vchq1bc"
+    },
+    {
+      "id": "xibl6siiw",
+      "x": 50,
+      "y": 84.8,
+      "size": 1,
+      "type": "shape",
+      "shape": "box",
+      "fill": "glass",
+      "radius": 0,
+      "free": true,
+      "frost": 10,
+      "tint": 20,
+      "glassFade": "top",
+      "sh": 223,
+      "sw": 1547,
+      "span": true,
+      "dock": "bottom",
+      "contain": true
+    },
+    {
+      "id": "xh1jxbgk0",
+      "x": 49.1,
+      "y": 35,
+      "size": 3.86,
+      "type": "shape",
+      "shape": "circle",
+      "fill": "gradient",
+      "color": "#ffffff",
+      "showIn": "dark",
+      "color2": "#a1a1a1",
+      "glow": 50,
+      "shadow": "soft",
+      "pinY": "bottom"
+    }
+  ],
+  "bg": {
+    "kind": "grid",
+    "amount": 50,
+    "size": 36,
+    "fade": "center",
+    "glow": true
+  },
+  "cards": {
+    "right": 6,
+    "width": 360,
+    "size": 1,
+    "focus": 1.08,
+    "edge": 0.7
+  },
+  "circle": {
+    "show": false,
+    "style": "gradient",
+    "color": "#f4f4f5",
+    "glow": 0.55,
+    "x": 52,
+    "y": 57,
+    "size": 128
+  },
+  "cursor": null,
+  "effects": [],
+  "intro": {
+    "x": 2.7,
+    "y": 13.7,
+    "scale": 1,
+    "width": 600
+  },
+  "layout": {
+    "intro": {
+      "hidden": true
+    },
+    "headline": {
+      "hidden": true
+    },
+    "description": {
+      "hidden": true
+    },
+    "available": {
+      "hidden": true
+    },
+    "primaryButton": {
+      "hidden": true
+    },
+    "secondaryButton": {
+      "hidden": true
+    },
+    "photo": {
+      "hidden": true
+    },
+    "cards": {
+      "hidden": true
+    },
+    "socials": {
+      "hidden": true
+    },
+    "email": {
+      "hidden": true
+    }
+  },
+  "order": [
+    "circle",
+    "photo",
+    "intro",
+    "cards",
+    "socials",
+    "email",
+    "x1hse3vuu",
+    "xh1jxbgk0",
+    "x766okehm",
+    "xibl6siiw",
+    "x3vchq1bc",
+    "xur2o1hs9",
+    "x6nj1q3aa",
+    "xtpm0z3m1",
+    "xy4e3ib75",
+    "xt6j7cz7x",
+    "xyngi3l1b"
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "name": "Home",
+      "slug": ""
+    }
+  ],
+  "photo": {
+    "src": "black-mysterious.png",
+    "x": 51.1,
+    "bottom": 8.6,
+    "height": 80
+  },
+  "sections": [
+    {
+      "id": "page-1",
+      "kind": "page",
+      "name": "Page 1",
+      "h": 100
+    }
+  ],
+  "sizes": {
+    "headline": 1,
+    "description": 1,
+    "available": 1,
+    "buttons": 1,
+    "email": 1
+  },
+  "texts": {
+    "headline": "SaaS &\nGame Dev.",
+    "description": "Indie developer behind the hit game Sheru Bhai, now shipping Android apps, web games and SaaS tools.",
+    "available": "Available for hire and business inquiries",
+    "primaryButton": "Get in touch",
+    "secondaryButton": "See my projects",
+    "email": "hello@skauden.com"
+  },
+  "theme": null,
+  "footer": {
+    "text": "© 2026 Skauden",
+    "email": "hello@skauden.com"
+  }
+}

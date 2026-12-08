@@ -1,0 +1,411 @@
+---
+// Right-side project feed: cards drift upward on their own, pause on hover,
+// and can then be scrolled with the mouse wheel. The list loops forever.
+// NOTE: all projects below are placeholder data. Replace with real ones.
+
+type Project = {
+  name: string;
+  type: 'Game' | 'Android App' | 'Web Game' | 'SaaS';
+  description: string;
+  platform: string;
+  stat: string;
+  version: string;
+  stack: string;
+  status: 'Live' | 'Beta' | 'In development';
+  hue: number; // colour of the icon tile
+};
+
+const projects: Project[] = [
+  {
+    name: 'Pixel Drift',
+    type: 'Game',
+    description: 'One-thumb arcade racer with neon tracks and daily drift challenges.',
+    platform: 'Google Play',
+    stat: '120K+ downloads · ★ 4.6',
+    version: 'v2.3.1',
+    stack: 'Unity',
+    status: 'Live',
+    hue: 280,
+  },
+  {
+    name: 'Nightshift',
+    type: 'SaaS',
+    description: 'Shift scheduling and time-off requests for small teams.',
+    platform: 'Web',
+    stat: '1.2K teams',
+    version: 'v1.8.0',
+    stack: 'Next.js · Postgres',
+    status: 'Live',
+    hue: 220,
+  },
+  {
+    name: 'Orbit Run',
+    type: 'Web Game',
+    description: 'Endless runner around tiny planets. Plays right in the browser.',
+    platform: 'Browser',
+    stat: '40K plays',
+    version: 'v0.9.4',
+    stack: 'Phaser',
+    status: 'Beta',
+    hue: 190,
+  },
+  {
+    name: 'Pocket Ledger',
+    type: 'Android App',
+    description: 'Offline-first budget tracker with zero sign-up.',
+    platform: 'Google Play',
+    stat: '50K+ downloads · ★ 4.7',
+    version: 'v3.0.2',
+    stack: 'Kotlin · Room',
+    status: 'Live',
+    hue: 150,
+  },
+  {
+    name: 'Taskforge',
+    type: 'SaaS',
+    description: 'Kanban boards for indie devs, wired to your build pipeline.',
+    platform: 'Web',
+    stat: '800 users',
+    version: 'v0.6.1',
+    stack: 'SvelteKit · Supabase',
+    status: 'Beta',
+    hue: 30,
+  },
+  {
+    name: 'Dungeon Tiles',
+    type: 'Game',
+    description: 'Roguelike puzzle game: slide tiles, beat bosses, repeat.',
+    platform: 'Google Play',
+    stat: '10K+ downloads · ★ 4.4',
+    version: 'v1.2.0',
+    stack: 'Godot',
+    status: 'Live',
+    hue: 0,
+  },
+  {
+    name: 'Snapnote',
+    type: 'Android App',
+    description: 'Turns screenshots into searchable notes on your phone.',
+    platform: 'Android',
+    stat: 'Closed testing',
+    version: 'v0.3.0',
+    stack: 'Flutter',
+    status: 'In development',
+    hue: 50,
+  },
+  {
+    name: 'Statusly',
+    type: 'SaaS',
+    description: 'Uptime monitoring with clean public status pages.',
+    platform: 'Web',
+    stat: '300 sites monitored',
+    version: 'v1.1.3',
+    stack: 'Go · Redis',
+    status: 'Live',
+    hue: 170,
+  },
+  {
+    name: 'Block Party',
+    type: 'Web Game',
+    description: 'Real-time multiplayer block puzzle for up to 4 friends.',
+    platform: 'Browser',
+    stat: '15K plays',
+    version: 'v1.0.0',
+    stack: 'Three.js · WebSockets',
+    status: 'Live',
+    hue: 320,
+  },
+];
+
+const initials = (name: string) =>
+  name
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2);
+---
+
+<section class="feed" aria-label="Projects">
+  <div class="feed-head">
+    <span>Latest builds</span>
+    <span class="hint">hover to pause · scroll</span>
+  </div>
+
+  <div class="viewport" data-feed tabindex="0">
+    {
+      [0, 1].map((copy) => (
+        <ul class="list" aria-hidden={copy === 1 ? 'true' : undefined}>
+          {projects.map((p) => (
+            <li class="card">
+              <div class="top">
+                <span class="icon" style={`--h: ${p.hue}`} aria-hidden="true">
+                  {initials(p.name)}
+                </span>
+                <div class="title">
+                  <h3>{p.name}</h3>
+                  <span class="type">{p.type}</span>
+                </div>
+                <span class:list={['status', p.status === 'Live' ? 'live' : p.status === 'Beta' ? 'beta' : 'dev']}>
+                  {p.status}
+                </span>
+              </div>
+              <p class="desc">{p.description}</p>
+              <div class="stat">{p.stat}</div>
+              <div class="build">
+                <span>{p.version}</span>
+                <span>{p.stack}</span>
+                <span>{p.platform}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ))
+    }
+  </div>
+</section>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('[data-feed]').forEach((el) => {
+    const lists = el.querySelectorAll<HTMLElement>('.list');
+    const SPEED = 28; // pixels per second
+    let paused = reduce;
+    let pos = 0;
+    let last = performance.now();
+
+    // Height of one copy of the list; scrolling past it jumps back seamlessly.
+    const loopHeight = () => lists[1].offsetTop - lists[0].offsetTop;
+
+    const wrap = () => {
+      const h = loopHeight();
+      if (h <= 0) return;
+      if (el.scrollTop >= h) el.scrollTop -= h;
+      else if (el.scrollTop <= 0) el.scrollTop += h;
+    };
+
+    // Depth effect: cards are full size in the middle of the column and shrink,
+    // fade and soften as they move toward the top or bottom edge.
+    const cards = [...el.querySelectorAll<HTMLElement>('.card')];
+    const shape = () => {
+      // Middle card size and edge card size come from the Builder (CSS variables).
+      const css = getComputedStyle(el);
+      const focus = parseFloat(css.getPropertyValue('--cards-focus')) || 1.08;
+      const edge = parseFloat(css.getPropertyValue('--cards-edge')) || 0.7;
+      const box = el.getBoundingClientRect();
+      const mid = box.top + box.height / 2;
+      const half = box.height / 2;
+      for (const card of cards) {
+        const r = card.getBoundingClientRect();
+        if (r.bottom < box.top - 40 || r.top > box.bottom + 40) continue; // off screen
+        const d = Math.min(1.2, Math.abs(r.top + r.height / 2 - mid) / half); // 0 middle → 1 edge
+        const scale = Math.max(0.2, focus - (focus - edge) * Math.pow(d, 1.4));
+        const opacity = Math.max(0, 1 - 0.75 * Math.pow(d, 2.2));
+        const blur = Math.max(0, d - 0.55) * 3;
+        card.style.transform = `scale(${scale.toFixed(3)})`;
+        card.style.opacity = opacity.toFixed(3);
+        card.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : '';
+      }
+    };
+
+    const tick = (now: number) => {
+      // Time-based so speed is the same on slow and fast screens; capped so a
+      // tab coming back from the background doesn't jump far.
+      const dt = Math.min(0.25, (now - last) / 1000);
+      last = now;
+      if (!paused) {
+        pos += SPEED * dt;
+        const h = loopHeight();
+        if (h > 0 && pos >= h) pos -= h;
+        el.scrollTop = pos;
+      }
+      shape();
+      requestAnimationFrame(tick);
+    };
+
+    const pause = () => (paused = true);
+    const resume = () => {
+      if (reduce) return;
+      pos = el.scrollTop;
+      paused = false;
+    };
+
+    el.addEventListener('mouseenter', pause);
+    el.addEventListener('mouseleave', resume);
+    el.addEventListener('focusin', pause);
+    el.addEventListener('focusout', resume);
+    // While paused, the mouse wheel scrolls natively; keep the loop endless.
+    el.addEventListener('scroll', () => paused && wrap(), { passive: true });
+
+    requestAnimationFrame(tick);
+  });
+</script>
+
+<style>
+  .feed {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .feed-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0 4px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .hint {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .viewport {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    /* Feathered edges: cards melt into the background at the top and bottom. */
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(0, 0, 0, 0.25) 7%,
+      rgba(0, 0, 0, 0.7) 15%,
+      #000 26%,
+      #000 74%,
+      rgba(0, 0, 0, 0.7) 85%,
+      rgba(0, 0, 0, 0.25) 93%,
+      transparent 100%
+    );
+    outline: none;
+  }
+
+  .viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Narrower than the column so the enlarged middle card still fits inside it. */
+  .list {
+    width: calc(100% / var(--cards-focus, 1.08));
+    display: flex;
+    flex-direction: column;
+    gap: calc(12px * var(--cards-size, 1));
+    margin: 0 auto;
+    padding: 0 0 calc(12px * var(--cards-size, 1));
+    list-style: none;
+  }
+
+  .card {
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    backdrop-filter: blur(12px);
+    /* Card size (Builder): scales everything inside the card; the column width stays. */
+    zoom: var(--cards-size, 1);
+    transform-origin: center;
+    will-change: transform, opacity;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+
+  .card:hover {
+    border-color: var(--border-strong);
+    background: var(--elevated);
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    font-size: 14px;
+    font-weight: 650;
+    color: #fff;
+    background: linear-gradient(135deg, hsl(var(--h) 80% 58%), hsl(calc(var(--h) + 40) 75% 38%));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+  }
+
+  .title {
+    flex: 1;
+    min-width: 0;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .type {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .status {
+    flex-shrink: 0;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+
+  .status.live {
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.12);
+  }
+
+  .status.beta {
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.12);
+  }
+
+  .status.dev {
+    color: #93c5fd;
+    background: rgba(147, 197, 253, 0.12);
+  }
+
+  .desc {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .stat {
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .build {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .build span {
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+</style>
