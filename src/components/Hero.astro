@@ -382,8 +382,7 @@ const addAttrs = (a: AddedItem) => {
   <div class="site-bg" aria-hidden="true" data-site-bg {...bgScaled}></div>
   <Fragment set:html={`<style>${BG_CSS}</style>`} />
   {/* Abstract background art: soft light clouds, slowly turning orbit rings
-      and small floating shapes in the empty areas. Drawn on the 1544 x 735 design canvas; each
-      layer follows the mouse a little (parallax, see the script below). */}
+      and small floating shapes in the empty areas. Drawn on the 1544 x 735 design canvas. */}
   <div class="deco" aria-hidden="true" data-deco>
     <div class="deco-cloud deco-cloud-a"></div>
     {/* Spinning rings: the whole layer turns (cheap for the graphics card: no redraw each frame). */}
@@ -621,7 +620,7 @@ const addAttrs = (a: AddedItem) => {
       spins.forEach((svg) => {
         const [cx, cy] = (svg.dataset.spin ?? '0 0').split(' ').map(Number);
         const radii = (svg.dataset.rings ?? '').split(' ').map(Number).filter(Boolean);
-        // Measured from the layer's (unturned) box: its parent, plus the mouse-drift shift.
+        // Measured from the layer's (unturned) box: its parent.
         const host = svg.parentElement as HTMLElement;
         const r = host.getBoundingClientRect();
         const k = r.width / (host.offsetWidth || r.width); // page shrink factor
@@ -647,29 +646,6 @@ const addAttrs = (a: AddedItem) => {
       mx = my = -1e4;
       if (!rraf) rraf = requestAnimationFrame(check);
     });
-  }
-  // Background art follows the mouse a little (desktop only, not with reduced motion).
-  const decos = [...document.querySelectorAll<HTMLElement>('[data-deco]')];
-  if (decos.length && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
-    let raf = 0;
-    let px = 0;
-    let py = 0;
-    // Layer, and how far it drifts (px) as the mouse goes from the centre to the edge.
-    const drift: [HTMLElement, number, number][] = [];
-    for (const deco of decos)
-      for (const el of deco.querySelectorAll<HTMLElement>(':scope > .deco-far, :scope > .deco-near, :scope > .deco-cloud'))
-        drift.push(el.classList.contains('deco-cloud') ? [el, -30, -20] : el.classList.contains('deco-near') ? [el, -34, -24] : [el, -14, -10]);
-    addEventListener('pointermove', (e) => {
-      px = e.clientX / innerWidth - 0.5;
-      py = e.clientY / innerHeight - 0.5;
-      if (!raf)
-        raf = requestAnimationFrame(() => {
-          raf = 0;
-          // Each layer is moved directly (not through a shared CSS variable, which made the
-          // browser recheck the whole background art on every mouse move).
-          for (const [el, fx, fy] of drift) el.style.translate = `${(px * fx).toFixed(1)}px ${(py * fy).toFixed(1)}px`;
-        });
-    }, { passive: true });
   }
   // Photo hover, developer style. The overlay sits beside the photo (not inside it, so the photo's
   // edge fade doesn't cut it off) with the same position and scale. Code brackets frame the circle
@@ -844,7 +820,6 @@ const addAttrs = (a: AddedItem) => {
     /* Soft without a blur filter (a 70px blur redrawn every frame was heavy on the graphics card):
        the box is 70px bigger all round and the gradient fades out gently instead. */
     margin: -70px;
-    transition: translate 0.8s cubic-bezier(.2, .8, .2, 1);
     /* Fades in when the page opens, then drifts slowly. */
     animation:
       in-fade 1.6s ease-out 0.1s backwards,
@@ -872,9 +847,6 @@ const addAttrs = (a: AddedItem) => {
     width: 100%;
     height: 100%;
     overflow: visible;
-    /* Mouse drift (set by script) glides; kept on its own layer so moving it is cheap. */
-    will-change: translate;
-    transition: translate 0.8s cubic-bezier(.2, .8, .2, 1);
   }
 
   .deco :global(.ln) {
