@@ -597,9 +597,7 @@ const addAttrs = (a: AddedItem) => {
   onPauseChange(setFeedsIdle);
   runExtras();
   runBackgrounds();
-  // The background art no longer follows the mouse (moving those screen-sized layers on every
-  // mouse move kept the graphics card busy).
-  // Ring layers turn into place around their ring's centre: find where that lands on screen
+  // Ring layers turn around their ring's centre: find where that lands on screen
   // (the art is scaled to cover the page, like background-size: cover).
   const spins = [...document.querySelectorAll<SVGSVGElement>('[data-spin]')];
   const setSpin = () =>
@@ -613,6 +611,30 @@ const addAttrs = (a: AddedItem) => {
     });
   setSpin();
   addEventListener('resize', setSpin, { passive: true });
+  // Background art follows the mouse a little (desktop only, not with reduced motion).
+  const decos = [...document.querySelectorAll<HTMLElement>('[data-deco]')];
+  if (decos.length && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+    let raf = 0;
+    let px = 0;
+    let py = 0;
+    // Layer, and how far it drifts (px) as the mouse goes from the centre to the edge. The bottom
+    // wave lines stay put, so their cut-out around the photo never has to be redrawn.
+    const drift: [HTMLElement, number, number][] = [];
+    for (const deco of decos)
+      for (const el of deco.querySelectorAll<HTMLElement>(':scope > .deco-far:not([data-waves]), :scope > .deco-near, :scope > .deco-cloud'))
+        drift.push(el.classList.contains('deco-cloud') ? [el, -30, -20] : el.classList.contains('deco-near') ? [el, -34, -24] : [el, -14, -10]);
+    addEventListener('pointermove', (e) => {
+      px = e.clientX / innerWidth - 0.5;
+      py = e.clientY / innerHeight - 0.5;
+      if (!raf)
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          // Each layer is moved directly (not through a shared CSS variable, which made the
+          // browser recheck the whole background art on every mouse move).
+          for (const [el, fx, fy] of drift) el.style.translate = `${(px * fx).toFixed(1)}px ${(py * fy).toFixed(1)}px`;
+        });
+    }, { passive: true });
+  }
   // Photo hover, developer style. The overlay sits beside the photo (not inside it, so the photo's
   // edge fade doesn't cut it off) with the same position and scale. Code brackets frame the circle
   // behind the head, and a small terminal types a few lines while the cursor is on the photo.
@@ -750,9 +772,9 @@ const addAttrs = (a: AddedItem) => {
         render(line, ch);
         const [p, t] = LINES[line];
         if (ch < t.length) {
-          // Commands are typed, results appear fast.
-          ch += p ? 1 : 3;
-          timer = window.setTimeout(tick, p ? 38 : 12);
+          // Both lines type one letter at a time at the same pace.
+          ch += 1;
+          timer = window.setTimeout(tick, 38);
         } else if (line < LINES.length - 1) {
           line += 1;
           ch = 0;
@@ -770,10 +792,13 @@ const addAttrs = (a: AddedItem) => {
   }
 </script>
 <style>
-  /* Idle or not the active window (see lib/idle.ts): the endless animations hold still, so the
-     page stops redrawing (the cards stop in lib/feed.ts). The one-time entrance always finishes. */
-  :global(html.is-idle .bd-dot::after),
-  :global(html.is-idle .code-hud *) {
+  /* Paused (see lib/idle.ts): the first 8 seconds everything moves; after that only while the
+     mouse is on the page and moving, and the window is active. Every animation holds still while
+     paused, so the page stops redrawing (the cards stop in lib/feed.ts), and carries on from the
+     same spot when it starts again. */
+  :global(html.is-idle *),
+  :global(html.is-idle *::before),
+  :global(html.is-idle *::after) {
     animation-play-state: paused !important;
   }
 
@@ -828,8 +853,11 @@ const addAttrs = (a: AddedItem) => {
     /* Soft without a blur filter (a 70px blur redrawn every frame was heavy on the graphics card):
        the box is 70px bigger all round and the gradient fades out gently instead. */
     margin: -70px;
-    /* Still (moving it kept the graphics card busy); it fades in once when the page opens. */
-    animation: in-fade 1.6s ease-out 0.1s backwards;
+    transition: translate 0.8s cubic-bezier(.2, .8, .2, 1);
+    /* Fades in when the page opens, then drifts slowly. */
+    animation:
+      in-fade 1.6s ease-out 0.1s backwards,
+      deco-drift 26s ease-in-out infinite alternate;
   }
 
   /* Soft light behind the headline, so the black isn't flat. */
@@ -853,6 +881,14 @@ const addAttrs = (a: AddedItem) => {
     width: 100%;
     height: 100%;
     overflow: visible;
+    /* Mouse drift (set by script) glides; kept on its own layer so moving it is cheap. */
+    will-change: translate;
+    transition: translate 0.8s cubic-bezier(.2, .8, .2, 1);
+  }
+
+  /* Bottom wave lines don't drift with the mouse (their photo cut-out would need redrawing). */
+  .deco-far[data-waves] {
+    translate: none;
   }
 
   .deco :global(.ln) {
@@ -883,11 +919,14 @@ const addAttrs = (a: AddedItem) => {
   .deco-spin {
     -webkit-mask-image: none;
     mask-image: none;
-    animation: ring-in 2.4s cubic-bezier(.2, .8, .2, 1) 0.15s backwards;
+    animation:
+      in-fade 2s ease-out 0.15s backwards,
+      deco-spin 90s linear infinite;
   }
 
   .deco-spin.rev {
-    animation-name: ring-in-rev;
+    animation-duration: 2s, 120s;
+    animation-direction: normal, reverse;
   }
 
   .deco-corner,
@@ -899,53 +938,66 @@ const addAttrs = (a: AddedItem) => {
   /* The wave line flows sideways. */
   .deco :global(.wave) {
     stroke-dasharray: 160 14 3 14;
-    /* Flows in once when the page opens, then rests. */
-    animation: wave-in 2.6s cubic-bezier(.2, .8, .2, 1) 0.3s backwards;
+    /* Fades in when the page opens, then flows sideways. */
+    animation:
+      in-fade 2s ease-out 0.3s backwards,
+      deco-flow 30s linear infinite;
   }
 
   .deco :global(.wave.w2) {
     stroke-dasharray: 3 12;
-    animation-name: wave-in-rev;
+    animation-duration: 2s, 45s;
+    animation-direction: normal, reverse;
   }
 
-  /* Small shapes pop in one after another when the page opens, then stay still (bobbing all
-     the time kept the graphics card busy). */
+  /* Small shapes pop in one after another when the page opens, then bob up and down, each at
+     its own pace. (Duration / delay pairs: pop-in, then bobbing.) */
   .fl {
     transform-box: fill-box;
     transform-origin: center;
-    animation: deco-pop 0.9s cubic-bezier(.3, 1.4, .5, 1) backwards;
+    animation:
+      deco-pop 0.9s cubic-bezier(.3, 1.4, .5, 1) backwards,
+      deco-float 9s ease-in-out infinite alternate;
   }
 
-  .f1 { animation-delay: 0.80s; }
-  .f2 { animation-delay: 1.15s; }
-  .f3 { animation-delay: 0.50s; }
-  .f4 { animation-delay: 0.85s; }
-  .f5 { animation-delay: 1.20s; }
-  .f6 { animation-delay: 0.55s; }
-  .f7 { animation-delay: 0.90s; }
-  .f8 { animation-delay: 1.25s; }
-  .f9 { animation-delay: 0.60s; }
-  .f10 { animation-delay: 0.95s; }
-  .f11 { animation-delay: 1.30s; }
-  .f12 { animation-delay: 0.65s; }
-  .f13 { animation-delay: 1.00s; }
-  .f14 { animation-delay: 1.35s; }
-  .f15 { animation-delay: 0.70s; }
-  .f16 { animation-delay: 1.05s; }
-  .f17 { animation-delay: 1.40s; }
-  .f18 { animation-delay: 0.75s; }
-  .f19 { animation-delay: 1.10s; }
-  .f20 { animation-delay: 0.45s; }
+  .f1 { animation-duration: 0.9s, 9s; animation-delay: 0.80s, 0s; }
+  .f2 { animation-duration: 0.9s, 11s; animation-delay: 1.15s, -3s; }
+  .f3 { animation-duration: 0.9s, 13s; animation-delay: 0.50s, -6s; }
+  .f4 { animation-duration: 0.9s, 10s; animation-delay: 0.85s, -2s; }
+  .f5 { animation-duration: 0.9s, 8s; animation-delay: 1.20s, -5s; }
+  .f6 { animation-duration: 0.9s, 12s; animation-delay: 0.55s, -1s; }
+  .f7 { animation-duration: 0.9s, 14s; animation-delay: 0.90s, -7s; }
+  .f8 { animation-duration: 0.9s, 9.5s; animation-delay: 1.25s, -4s; }
+  .f9 { animation-duration: 0.9s, 12.5s; animation-delay: 0.60s, -8s; }
+  .f10 { animation-duration: 0.9s, 10.5s; animation-delay: 0.95s, -2.5s; }
+  .f11 { animation-duration: 0.9s, 11.5s; animation-delay: 1.30s, -4.5s; }
+  .f12 { animation-duration: 0.9s, 9s; animation-delay: 0.65s, -1.5s; }
+  .f13 { animation-duration: 0.9s, 13.5s; animation-delay: 1.00s, -6.5s; }
+  .f14 { animation-duration: 0.9s, 10s; animation-delay: 1.35s, -3.5s; }
+  .f15 { animation-duration: 0.9s, 12s; animation-delay: 0.70s, -7.5s; }
+  .f16 { animation-duration: 0.9s, 8.5s; animation-delay: 1.05s, -2s; }
+  .f17 { animation-duration: 0.9s, 10.5s; animation-delay: 1.40s, -5.5s; }
+  .f18 { animation-duration: 0.9s, 9.5s; animation-delay: 0.75s, -0.5s; }
+  .f19 { animation-duration: 0.9s, 11s; animation-delay: 1.10s, -6s; }
+  .f20 { animation-duration: 0.9s, 12.5s; animation-delay: 0.45s, -3s; }
 
   /* One-time entrance (when the page opens). `backwards` = only before and during the animation;
      afterwards every element is back on its own styles. */
-  @keyframes ring-in { from { rotate: -50deg; opacity: 0; } }
-  @keyframes ring-in-rev { from { rotate: 50deg; opacity: 0; } }
-  @keyframes wave-in { from { stroke-dashoffset: 700; opacity: 0; } }
-  @keyframes wave-in-rev { from { stroke-dashoffset: -700; opacity: 0; } }
-  @keyframes deco-pop { from { opacity: 0; scale: 0.2; rotate: -60deg; } }
+  @keyframes deco-pop { from { opacity: 0; scale: 0.2; } }
   @keyframes in-fade { from { opacity: 0; } }
   @keyframes in-rise { from { translate: 0 22px; } }
+
+  /* Endless background motion. */
+  @keyframes deco-spin { to { rotate: 360deg; } }
+  @keyframes deco-flow { to { stroke-dashoffset: -1200; } }
+  @keyframes deco-float {
+    0% { translate: 0 0; rotate: 0deg; }
+    100% { translate: 0 -14px; rotate: 45deg; }
+  }
+  @keyframes deco-drift {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(4%, -5%) scale(1.12); }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .deco *,
