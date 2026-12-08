@@ -159,6 +159,8 @@ export function feedVars(el: HTMLElement, a: FeedData) {
 type Feed = { view: HTMLElement; box: HTMLElement; pos: number; paused: boolean; hover: boolean };
 const feeds: Feed[] = [];
 let running = false;
+/** After the mouse wheel stops, the cards wait this long, then scroll by themselves again. */
+const WHEEL_RESUME_MS = 1500;
 const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Start every scrolling-cards item inside `root` that isn't moving yet. Safe to call often. */
@@ -187,8 +189,21 @@ export function runFeeds(root: ParentNode = document) {
       f.paused = false;
     });
     // Scrolling them with the mouse wheel stops the automatic movement straight away; the wheel
-    // then moves them by hand until the mouse leaves.
-    view.addEventListener('wheel', () => { f.paused = true; }, { passive: true });
+    // moves them by hand, and once the wheel has been still for WHEEL_RESUME_MS they carry on
+    // scrolling by themselves from where they are.
+    let resume = 0;
+    view.addEventListener(
+      'wheel',
+      () => {
+        f.paused = true;
+        clearTimeout(resume);
+        resume = window.setTimeout(() => {
+          f.pos = view.scrollTop;
+          f.paused = false;
+        }, WHEEL_RESUME_MS);
+      },
+      { passive: true },
+    );
     // While paused, the wheel scrolls it by hand; keep the loop endless.
     view.addEventListener(
       'scroll',
