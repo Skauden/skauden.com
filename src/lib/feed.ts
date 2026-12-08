@@ -160,7 +160,7 @@ type Feed = { view: HTMLElement; box: HTMLElement; pos: number; paused: boolean;
 const feeds: Feed[] = [];
 let running = false;
 /** After the mouse wheel stops, the cards wait this long, then scroll by themselves again. */
-const WHEEL_RESUME_MS = 1500;
+const WHEEL_RESUME_MS = 1000;
 const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Start every scrolling-cards item inside `root` that isn't moving yet. Safe to call often. */
