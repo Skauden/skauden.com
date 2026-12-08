@@ -1,0 +1,351 @@
+---
+// Custom right-click menu for the whole site, in the site's own style (light and dark mode).
+// The browser's own menu still opens with Shift + right-click, in text fields, and on touch screens
+// (long-press keeps selecting text there).
+import home from '../data/home.json';
+
+const email = home.footer?.email ?? 'hello@skauden.com';
+const github = 'https://github.com/Skauden';
+
+const icons = {
+  back: '<path d="M15 6l-6 6 6 6"/>',
+  forward: '<path d="M9 6l6 6-6 6"/>',
+  reload: '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
+  tab: '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  theme: '<path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/>',
+  github: '<path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.5a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.7 11.7 0 0 0-6.2 0C6.3 2.5 5.3 2.8 5.3 2.8a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 3.9 9.2c0 4.7 2.8 5.7 5.5 6a3 3 0 0 0-.8 2.3V21"/>',
+  send: '<path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/>',
+  top: '<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
+};
+const svg = (d: string) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+---
+
+<div class="cm" role="menu" aria-label="Page menu" data-cm hidden>
+  <div class="cm-nav">
+    <button type="button" role="menuitem" data-act="back" aria-label="Back" title="Back"><Fragment set:html={svg(icons.back)} /></button>
+    <button type="button" role="menuitem" data-act="forward" aria-label="Forward" title="Forward"><Fragment set:html={svg(icons.forward)} /></button>
+    <button type="button" role="menuitem" data-act="reload" aria-label="Reload" title="Reload"><Fragment set:html={svg(icons.reload)} /></button>
+  </div>
+
+  <div class="cm-group" data-when="selection">
+    <button type="button" role="menuitem" data-act="copy"><Fragment set:html={svg(icons.copy)} /><span>Copy</span><kbd>Ctrl C</kbd></button>
+  </div>
+
+  <div class="cm-group" data-when="link">
+    <button type="button" role="menuitem" data-act="open-tab"><Fragment set:html={svg(icons.tab)} /><span>Open link in new tab</span></button>
+    <button type="button" role="menuitem" data-act="copy-link"><Fragment set:html={svg(icons.link)} /><span>Copy link address</span></button>
+  </div>
+
+  <div class="cm-group">
+    <button type="button" role="menuitem" data-act="copy-page"><Fragment set:html={svg(icons.link)} /><span>Copy page link</span></button>
+    <button type="button" role="menuitem" data-act="copy-email" data-email={email}><Fragment set:html={svg(icons.mail)} /><span>Copy email</span></button>
+    <button type="button" role="menuitem" data-act="theme"><Fragment set:html={svg(icons.theme)} /><span data-theme-label>Switch to light mode</span></button>
+    <button type="button" role="menuitem" data-act="top" data-when="scrolled"><Fragment set:html={svg(icons.top)} /><span>Back to top</span></button>
+  </div>
+
+  <div class="cm-group">
+    <a role="menuitem" href={github} target="_blank" rel="noopener"><Fragment set:html={svg(icons.github)} /><span>Skauden on GitHub</span></a>
+    <a role="menuitem" href={`mailto:${email}`}><Fragment set:html={svg(icons.send)} /><span>Get in touch</span></a>
+  </div>
+
+  <p class="cm-foot">Shift + right-click: browser menu</p>
+</div>
+
+<div class="cm-toast" role="status" aria-live="polite" data-cm-toast></div>
+
+<script>
+  const menu = document.querySelector<HTMLElement>('[data-cm]');
+  const toast = document.querySelector<HTMLElement>('[data-cm-toast]');
+
+  if (menu && toast) {
+    let linkHref = '';
+    let selected = '';
+    let lastFocus: HTMLElement | null = null;
+    let toastTimer = 0;
+
+    const items = () =>
+      [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')].filter((el) => el.offsetParent !== null);
+
+    const say = (text: string) => {
+      toast.textContent = text;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toast.classList.remove('show'), 1600);
+    };
+
+    // Older copy method, for browsers or frames where the clipboard API is not allowed.
+    const copyOld = (text: string) => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+      document.body.append(ta);
+      ta.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      ta.remove();
+      return ok;
+    };
+
+    const copy = async (text: string, done: string) => {
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {
+        ok = copyOld(text);
+      }
+      say(ok ? done : 'Could not copy');
+    };
+
+    const close = (refocus = false) => {
+      if (menu.hidden) return;
+      menu.classList.remove('open');
+      menu.hidden = true;
+      if (refocus) lastFocus?.focus();
+    };
+
+    const open = (x: number, y: number, target: Element | null) => {
+      // What the menu is opened on decides which items show.
+      const link = target?.closest<HTMLAnchorElement>('a[href]');
+      linkHref = link && !link.closest('[data-cm]') ? link.href : '';
+      selected = String(getSelection() ?? '').trim();
+      menu.querySelector<HTMLElement>('[data-when="link"]')!.hidden = !linkHref;
+      menu.querySelector<HTMLElement>('[data-when="selection"]')!.hidden = !selected;
+      menu.querySelector<HTMLElement>('[data-when="scrolled"]')!.hidden = scrollY < 200;
+      const light = document.documentElement.dataset.theme === 'light';
+      menu.querySelector('[data-theme-label]')!.textContent = light ? 'Switch to dark mode' : 'Switch to light mode';
+      const back = menu.querySelector<HTMLButtonElement>('[data-act="back"]')!;
+      back.disabled = history.length <= 1;
+
+      // Place at the cursor; flip left / up when it would run off the screen.
+      menu.hidden = false;
+      menu.classList.remove('open');
+      const w = menu.offsetWidth;
+      const h = menu.offsetHeight;
+      const m = 8;
+      const left = x + w + m > innerWidth ? Math.max(m, x - w) : x;
+      const top = y + h + m > innerHeight ? Math.max(m, y - h) : y;
+      menu.style.left = left + 'px';
+      menu.style.top = top + 'px';
+      menu.style.transformOrigin = `${left < x ? 'right' : 'left'} ${top < y ? 'bottom' : 'top'}`;
+      requestAnimationFrame(() => menu.classList.add('open'));
+    };
+
+    addEventListener('contextmenu', (e) => {
+      const t = e.target as Element;
+      // Keep the browser's own menu: Shift held, text fields, touch screens, the menu itself.
+      const field = t.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
+      if (e.shiftKey || field || (e as PointerEvent).pointerType === 'touch' || t.closest?.('[data-cm]')) return;
+      e.preventDefault();
+      lastFocus = document.activeElement as HTMLElement | null;
+      // Opened from the keyboard (menu key / Shift+F10): place it by the focused element.
+      const fromKeys = e.button !== 2 && e.clientX === 0 && e.clientY === 0;
+      if (fromKeys) {
+        const r = (lastFocus && lastFocus !== document.body ? lastFocus : document.body).getBoundingClientRect();
+        open(Math.max(8, r.left + 12), Math.max(8, Math.min(r.bottom, innerHeight / 2)), lastFocus);
+        items()[0]?.focus();
+      } else {
+        open(e.clientX, e.clientY, t);
+      }
+    });
+
+    menu.addEventListener('click', (e) => {
+      const el = (e.target as Element).closest<HTMLElement>('[role="menuitem"]');
+      if (!el) return;
+      const act = el.dataset.act;
+      if (act) e.preventDefault();
+      close();
+      switch (act) {
+        case 'back': history.back(); break;
+        case 'forward': history.forward(); break;
+        case 'reload': location.reload(); break;
+        case 'copy': copy(selected, 'Copied'); break;
+        case 'open-tab': window.open(linkHref, '_blank', 'noopener'); break;
+        case 'copy-link': copy(linkHref, 'Link copied'); break;
+        case 'copy-page': copy(location.href, 'Page link copied'); break;
+        case 'copy-email': copy(el.dataset.email ?? '', 'Email copied'); break;
+        case 'top': scrollTo({ top: 0, behavior: 'smooth' }); break;
+        case 'theme': {
+          const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+          document.documentElement.dataset.theme = next;
+          localStorage.setItem('theme', next);
+          break;
+        }
+      }
+    });
+
+    // Arrow keys move through the items, Escape closes.
+    menu.addEventListener('keydown', (e) => {
+      const list = items();
+      const i = list.indexOf(document.activeElement as HTMLElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const n = list.length;
+        list[(i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n]?.focus();
+      } else if (e.key === 'Home' || e.key === 'End') {
+        e.preventDefault();
+        (e.key === 'Home' ? list[0] : list[list.length - 1])?.focus();
+      } else if (e.key === 'Tab') {
+        close();
+      }
+    });
+
+    addEventListener('keydown', (e) => e.key === 'Escape' && close(true));
+    addEventListener('pointerdown', (e) => !menu.contains(e.target as Node) && close());
+    addEventListener('scroll', () => close(), { passive: true });
+    addEventListener('resize', () => close());
+    addEventListener('blur', () => close());
+  }
+</script>
+
+<style>
+  .cm {
+    position: fixed;
+    z-index: 2147483000;
+    width: 244px;
+    padding: 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--surface) 86%, transparent);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: var(--shadow), 0 0 0 1px color-mix(in srgb, var(--text) 4%, transparent) inset;
+    color: var(--text);
+    font: 500 13px/1.2 var(--font-sans);
+    opacity: 0;
+    scale: 0.96;
+    transition: opacity 0.12s ease, scale 0.16s cubic-bezier(.2, .8, .2, 1);
+    user-select: none;
+  }
+
+  .cm.open {
+    opacity: 1;
+    scale: 1;
+  }
+
+  .cm[hidden],
+  .cm [hidden] {
+    display: none;
+  }
+
+  .cm-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding-bottom: 6px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cm-group {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 0;
+  }
+
+  .cm-group + .cm-group {
+    border-top: 1px solid var(--border);
+  }
+
+  .cm button,
+  .cm a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .cm-nav button {
+    justify-content: center;
+    padding: 8px 0;
+  }
+
+  .cm button:hover,
+  .cm a:hover,
+  .cm button:focus-visible,
+  .cm a:focus-visible {
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+  }
+
+  .cm button:disabled {
+    opacity: 0.35;
+    cursor: default;
+    background: none;
+  }
+
+  .cm :global(svg) {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+  }
+
+  .cm button:hover :global(svg),
+  .cm a:hover :global(svg),
+  .cm-nav :global(svg) {
+    color: var(--text);
+  }
+
+  .cm span {
+    flex: 1;
+  }
+
+  .cm kbd {
+    font: 400 11px var(--font-mono);
+    color: var(--muted);
+  }
+
+  .cm-foot {
+    margin: 2px 0 0;
+    padding: 8px 10px 4px;
+    border-top: 1px solid var(--border);
+    font: 400 10.5px var(--font-mono);
+    color: var(--muted);
+  }
+
+  .cm-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 48px;
+    z-index: 2147483000;
+    translate: -50% 8px;
+    padding: 8px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    color: var(--text);
+    font: 500 13px var(--font-sans);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, translate 0.2s ease;
+  }
+
+  .cm-toast.show {
+    opacity: 1;
+    translate: -50% 0;
+  }
+
+  .cm-toast:empty {
+    display: none;
+  }
+</style>

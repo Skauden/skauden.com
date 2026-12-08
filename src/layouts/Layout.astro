@@ -1,6 +1,7 @@
 ﻿---
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
+import ContextMenu from '../components/ContextMenu.astro';
 
 interface Props {
   title?: string;
@@ -48,6 +49,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body class:list={{ fit }}>
     <slot />
+    <ContextMenu />
   </body>
 </html>
 
