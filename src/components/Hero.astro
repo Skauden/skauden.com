@@ -750,11 +750,24 @@ const addAttrs = (a: AddedItem) => {
       };
       timer = window.setTimeout(tick, 180);
     };
-    photo.addEventListener('pointerenter', start);
-    photo.addEventListener('pointerleave', () => {
+    const end = () => {
       stop();
       hud.classList.remove('is-on');
       hudText.classList.remove('is-on');
+    };
+    photo.addEventListener('pointerenter', start);
+    photo.addEventListener('pointerleave', end);
+    // Opening seconds: the photo plays its hover show on its own (glitch, brackets, scan line,
+    // typed lines) once it has faded in, and puts it away at the 8-second mark unless the mouse
+    // is on the photo by then.
+    const demo = window.setTimeout(() => {
+      photo.classList.add('is-demo');
+      start();
+    }, 1200);
+    onOpeningEnd(() => {
+      clearTimeout(demo);
+      photo.classList.remove('is-demo');
+      if (!photo.matches(':hover')) end();
     });
   }
 </script>
@@ -2252,6 +2265,20 @@ const addAttrs = (a: AddedItem) => {
       scale: 1.14;
       color: var(--muted);
     }
+
+    /* Opening seconds: the wave runs on its own three times (after the headline has risen in),
+       and has settled back by the 8-second mark. Afterwards it only runs on hover. */
+    :global(html.is-opening) .added :global(.add-heading:not(:hover) .ch) {
+      animation: hl-wave-auto 2.1s cubic-bezier(.3, .7, .3, 1) calc(1.1s + var(--i) * 28ms) 3 both;
+    }
+  }
+
+  /* The same wave, then a rest, so the repeats read as separate waves. */
+  @keyframes hl-wave-auto {
+    0% { translate: 0 0; }
+    13% { translate: 0 -0.12em; }
+    23% { translate: 0 0.02em; }
+    33%, 100% { translate: 0 0; }
   }
 
   @keyframes hl-wave {
@@ -2406,7 +2433,8 @@ const addAttrs = (a: AddedItem) => {
       display: block;
     }
 
-    .added :global(.add-image:hover img) {
+    .added :global(.add-image:hover img),
+    .added :global(.add-image.is-demo img) {
       animation: code-glitch 0.45s steps(1, end) 1;
     }
 
