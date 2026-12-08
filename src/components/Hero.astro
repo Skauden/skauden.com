@@ -395,6 +395,14 @@ const addAttrs = (a: AddedItem) => {
       <path class="ln wave" d="M-20 640 C 180 590, 330 700, 520 650 S 860 560, 1040 630 S 1380 700, 1580 610" />
       <path class="ln wave faint w2" d="M-20 668 C 200 625, 350 720, 540 676 S 880 600, 1060 660 S 1390 720, 1580 640" />
     </svg>
+    {/* Bottom-right orbit rings: their own layer, not faded out like the rest. */}
+    <svg class="deco-layer deco-far deco-corner" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
+      <g class="deco-spin rev" style="transform-origin: 1490px 700px">
+        <circle cx="1490" cy="700" r="170" class="ln faint" />
+        <circle cx="1490" cy="700" r="250" class="ln dash" />
+        <circle cx="1240" cy="700" r="3.5" class="dot" />
+      </g>
+    </svg>
     <svg class="deco-layer deco-near" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
       <g class="fl f1"><path class="ln" d="M560 150 h16 M568 142 v16" /></g>
       <g class="fl f2"><rect x="780" y="40" width="14" height="14" rx="3" class="ln" transform="rotate(20 787 47)" /></g>
@@ -691,6 +699,16 @@ const addAttrs = (a: AddedItem) => {
   /* Orbit rings turn very slowly. */
   .deco-spin {
     animation: deco-spin 90s linear infinite;
+  }
+
+  .deco-spin.rev {
+    animation-duration: 120s;
+    animation-direction: reverse;
+  }
+
+  .deco-corner {
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   /* The wave line flows sideways. */
