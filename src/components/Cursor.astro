@@ -1,0 +1,253 @@
+---
+// Animated custom cursor, a rounded "navigation arrow" set:
+//   arrow   everywhere (leans a little in the direction you move)
+//   hand    over anything clickable (pops in with a small bounce)
+//   caret   in text fields (blinks like a terminal caret)
+// Clicking squeezes the cursor and sends out a small ring.
+// It follows the theme: black with a light edge on the light theme, white with
+// a dark edge on the dark theme. Mouse only; phones and touch screens keep
+// their normal behaviour.
+---
+
+<div class="cur" aria-hidden="true" data-cur>
+  <div class="cur-pos" data-cur-pos>
+    <!-- Arrow: tip is the click point (top-left). -->
+    <svg class="cur-shape cur-arrow" viewBox="0 0 24 24" width="26" height="26">
+      <g data-cur-tilt>
+      <path class="cur-edge" d="M3 3 L20.5 8.6 L12.6 11.4 Q12 11.6 11.8 12.2 L8.8 20.5 Z" />
+      <path class="cur-fill" d="M3 3 L20.5 8.6 L12.6 11.4 Q12 11.6 11.8 12.2 L8.8 20.5 Z" />
+      </g>
+    </svg>
+
+    <!-- Hand: fingertip is the click point. -->
+    <svg class="cur-shape cur-hand" viewBox="0 0 24 24" width="28" height="28">
+      <g class="cur-edge">
+        <rect x="8" y="1.5" width="4" height="12" rx="2" />
+        <rect x="11.6" y="8" width="3.6" height="7" rx="1.8" />
+        <rect x="15" y="9" width="3.6" height="7" rx="1.8" />
+        <rect x="18.2" y="10.4" width="3.2" height="6.5" rx="1.6" />
+        <rect x="8" y="11" width="13.4" height="11" rx="4.2" />
+        <rect x="3.6" y="11" width="4.6" height="8" rx="2.3" transform="rotate(-32 6 15)" />
+      </g>
+      <g class="cur-fill">
+        <rect x="8" y="1.5" width="4" height="12" rx="2" />
+        <rect x="11.6" y="8" width="3.6" height="7" rx="1.8" />
+        <rect x="15" y="9" width="3.6" height="7" rx="1.8" />
+        <rect x="18.2" y="10.4" width="3.2" height="6.5" rx="1.6" />
+        <rect x="8" y="11" width="13.4" height="11" rx="4.2" />
+        <rect x="3.6" y="11" width="4.6" height="8" rx="2.3" transform="rotate(-32 6 15)" />
+      </g>
+    </svg>
+
+    <!-- Text caret: centred on the click point. -->
+    <svg class="cur-shape cur-caret" viewBox="0 0 24 24" width="24" height="24">
+      <rect class="cur-edge" x="10.5" y="3" width="3" height="18" rx="1.5" />
+      <rect class="cur-fill" x="10.5" y="3" width="3" height="18" rx="1.5" />
+    </svg>
+  </div>
+</div>
+
+<script>
+  const root = document.documentElement;
+  const wrap = document.querySelector<HTMLElement>('[data-cur]');
+  const pos = document.querySelector<HTMLElement>('[data-cur-pos]');
+  const tilt = document.querySelector<SVGGElement>('[data-cur-tilt]');
+  const fine = matchMedia('(hover: hover) and (pointer: fine)');
+
+  if (wrap && pos && tilt && fine.matches) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const LINK = 'a[href], button:not(:disabled), [role="button"], [role="menuitem"]:not(:disabled), label, select, summary';
+    const FIELD = 'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable=""], [contenteditable="true"]';
+
+    let angle = 0; // current lean of the arrow, in degrees
+    let target = 0;
+    let running = false;
+
+    // Ease the lean towards the target, and let it settle back to 0.
+    const frame = () => {
+      angle += (target - angle) * 0.18;
+      target *= 0.85;
+      tilt.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+      if (Math.abs(angle) > 0.05 || Math.abs(target) > 0.05) requestAnimationFrame(frame);
+      else {
+        tilt.style.transform = '';
+        running = false;
+      }
+    };
+
+    const setState = (t: Element | null) => {
+      const state = t?.closest(FIELD) ? 'text' : t?.closest(LINK) ? 'link' : 'arrow';
+      if (wrap.dataset.state !== state) wrap.dataset.state = state;
+    };
+
+    addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType !== 'mouse') return;
+        // Position straight from the event, so the cursor never lags behind.
+        pos.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+        if (!wrap.classList.contains('is-in')) {
+          root.classList.add('has-cur');
+          wrap.classList.add('is-in');
+        }
+        setState(e.target instanceof Element ? e.target : null);
+
+        if (!still) {
+          target = Math.max(-14, Math.min(14, target + e.movementX * 0.5));
+          if (!running) {
+            running = true;
+            requestAnimationFrame(frame);
+          }
+        }
+      },
+      { passive: true },
+    );
+
+    addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      wrap.classList.add('is-down');
+      if (still) return;
+      const ring = document.createElement('span');
+      ring.className = 'cur-ring';
+      ring.style.left = `${e.clientX}px`;
+      ring.style.top = `${e.clientY}px`;
+      wrap.append(ring);
+      ring.addEventListener('animationend', () => ring.remove());
+    });
+    addEventListener('pointerup', () => wrap.classList.remove('is-down'));
+
+    // Content that changes under a still mouse (menus opening, etc.).
+    addEventListener('scroll', () => wrap.classList.remove('is-down'), { passive: true });
+    document.addEventListener('pointerleave', () => wrap.classList.remove('is-in'));
+    addEventListener('blur', () => wrap.classList.remove('is-in', 'is-down'));
+  }
+</script>
+
+<style is:global>
+  @media (hover: hover) and (pointer: fine) {
+    html.has-cur,
+    html.has-cur * {
+      cursor: none !important;
+    }
+  }
+
+  .cur {
+    --cur-fill: var(--text);
+    --cur-edge: var(--bg);
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .cur.is-in {
+    opacity: 1;
+  }
+
+  .cur-pos {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: transform;
+  }
+
+  .cur-shape {
+    position: absolute;
+    overflow: visible;
+    filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25));
+    opacity: 0;
+    transform: scale(0.4);
+    transition:
+      opacity 0.15s,
+      transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* Edge drawn underneath in the background colour, so the cursor shows on
+     any colour; the round joins also round off the corners. */
+  .cur-edge {
+    fill: var(--cur-edge);
+    stroke: var(--cur-edge);
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+  .cur-fill {
+    fill: var(--cur-fill);
+    stroke: var(--cur-fill);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+
+  /* Each shape is moved so its click point sits on the mouse point.
+     (svg size / 24 x the point in the drawing.) */
+  .cur-arrow {
+    left: calc(-3px * 26 / 24);
+    top: calc(-3px * 26 / 24);
+    transform-origin: calc(3px * 26 / 24) calc(3px * 26 / 24);
+  }
+  .cur-hand {
+    left: calc(-10px * 28 / 24);
+    top: calc(-1.5px * 28 / 24);
+    transform-origin: calc(10px * 28 / 24) calc(1.5px * 28 / 24);
+  }
+  .cur-caret {
+    left: -12px;
+    top: -12px;
+  }
+
+  .cur:not([data-state]) .cur-arrow,
+  .cur[data-state='arrow'] .cur-arrow,
+  .cur[data-state='link'] .cur-hand,
+  .cur[data-state='text'] .cur-caret {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* The lean is on the arrow's inner drawing so it doesn't fight the pop-in. */
+  .cur-arrow [data-cur-tilt] {
+    transform-box: view-box;
+    transform-origin: 3px 3px;
+  }
+
+  /* Press: squeeze. */
+  .cur.is-down[data-state='arrow'] .cur-arrow,
+  .cur.is-down:not([data-state]) .cur-arrow {
+    transform: scale(0.8) !important;
+    transition-duration: 0.1s;
+  }
+  .cur.is-down[data-state='link'] .cur-hand {
+    transform: scale(0.85) translateY(1px);
+    transition-duration: 0.1s;
+  }
+
+  /* Caret blinks. */
+  .cur[data-state='text'] .cur-caret {
+    animation: cur-blink 1s steps(1) infinite;
+  }
+  @keyframes cur-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* Click ring. */
+  .cur-ring {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    animation: cur-ring 0.45s ease-out forwards;
+  }
+  @keyframes cur-ring {
+    from {
+      transform: scale(0.2);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(1.4);
+      opacity: 0;
+    }
+  }
+</style>
