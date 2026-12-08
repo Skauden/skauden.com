@@ -584,22 +584,107 @@ const addAttrs = (a: AddedItem) => {
         });
     }, { passive: true });
   }
-  // Photo hover, developer style: a code overlay (corner brackets, a scan line that follows the
-  // portrait's outline, and a typed tag) is added once; the CSS shows it on hover.
+  // Photo hover, developer style. The overlay sits beside the photo (not inside it, so the photo's
+  // edge fade doesn't cut it off) with the same position and scale. Code brackets frame the circle
+  // behind the head, and a small terminal types a few lines while the cursor is on the photo.
   const photo = document.querySelector<HTMLElement>('.added .add-image');
   const pic = photo?.querySelector<HTMLImageElement>('img');
+  const wide = matchMedia('(hover: hover) and (min-width: 1024px)');
   if (photo && pic) {
-    const hud = document.createElement('span');
-    hud.className = 'code-hud';
+    const hud = document.createElement('div');
+    hud.className = 'add code-hud';
     hud.setAttribute('aria-hidden', 'true');
     hud.innerHTML =
-      '<span class="ch-corner tl"></span><span class="ch-corner br"></span>' +
       '<span class="ch-scan"></span>' +
-      '<span class="ch-tag"><span class="ch-text">&lt;developer /&gt;</span><span class="ch-caret"></span></span>';
-    const setSrc = () => hud.style.setProperty('--src', `url("${pic.currentSrc || pic.src}")`);
-    if (pic.complete) setSrc();
-    else pic.addEventListener('load', setSrc, { once: true });
-    photo.append(hud);
+      '<span class="ch-frame"><span class="ch-corner tl"></span><span class="ch-corner tr"></span>' +
+      '<span class="ch-corner bl"></span><span class="ch-corner br"></span></span>' +
+      '<span class="ch-term"><span class="ch-bar"><i></i><i></i><i></i><b>~/skauden</b></span>' +
+      '<span class="ch-lines"></span></span>';
+    photo.after(hud);
+    const frame = hud.querySelector<HTMLElement>('.ch-frame')!;
+    const term = hud.querySelector<HTMLElement>('.ch-term')!;
+    const out = hud.querySelector<HTMLElement>('.ch-lines')!;
+
+    // Same place, size and scale as the photo.
+    const place = () => {
+      hud.style.left = photo.style.left;
+      hud.style.top = photo.style.top;
+      hud.style.width = photo.offsetWidth + 'px';
+      hud.style.height = photo.offsetHeight + 'px';
+      hud.style.setProperty('--src', `url("${pic.currentSrc || pic.src}")`);
+      // Frame the visible circle (in the photo's own, unscaled pixels).
+      const circles = [...document.querySelectorAll<HTMLElement>('.added .add-shape.shape-circle')];
+      const c = circles.map((e) => e.getBoundingClientRect()).sort((x, y) => y.width - x.width)[0];
+      const r = photo.getBoundingClientRect();
+      if (!c || !r.width) return;
+      const k = photo.offsetWidth / r.width;
+      const pad = 0.045 * c.width * k;
+      const L = (c.left - r.left) * k - pad;
+      const T = (c.top - r.top) * k - pad;
+      const W = c.width * k + pad * 2;
+      const H = c.height * k + pad * 2;
+      Object.assign(frame.style, { left: L + 'px', top: T + 'px', width: W + 'px', height: H + 'px' });
+      // Terminal: over the right shoulder, its right edge on the frame's right edge and its
+      // top a little above the frame's bottom, so it stays clear of the face and the footer.
+      term.style.left = L + W - term.offsetWidth + 'px';
+      term.style.top = T + H - term.offsetHeight * 0.42 + 'px';
+    };
+    if (pic.complete) place();
+    else pic.addEventListener('load', place, { once: true });
+    addEventListener('resize', place, { passive: true });
+    new MutationObserver(place).observe(photo, { attributes: true, attributeFilter: ['style'] });
+
+    const LINES: [string, string][] = [
+      ['$ ', 'whoami'],
+      ['', 'indie developer · games + saas'],
+      ['$ ', 'ls ./projects'],
+      ['', 'sheru-bhai  ptfl-builder  scanimation'],
+      ['$ ', 'npm run ship'],
+      ['', '✓ build passed · deployed'],
+    ];
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let timer = 0;
+    const stop = () => {
+      clearTimeout(timer);
+      timer = 0;
+    };
+    const render = (upto: number, chars: number) => {
+      out.innerHTML = LINES.slice(0, upto + 1)
+        .map(([p, t], i) => {
+          const text = i < upto ? t : t.slice(0, chars);
+          const cls = p ? 'cmd' : 'res';
+          const caret = i === upto ? '<span class="ch-caret"></span>' : '';
+          return `<span class="ch-line ${cls}"><em>${p}</em>${text}${caret}</span>`;
+        })
+        .join('');
+    };
+    const start = () => {
+      if (!wide.matches) return;
+      stop();
+      hud.classList.add('is-on');
+      if (calm.matches) return render(LINES.length - 1, Infinity);
+      let line = 0;
+      let ch = 0;
+      const tick = () => {
+        render(line, ch);
+        const [p, t] = LINES[line];
+        if (ch < t.length) {
+          // Commands are typed, results appear fast.
+          ch += p ? 1 : 3;
+          timer = window.setTimeout(tick, p ? 38 : 12);
+        } else if (line < LINES.length - 1) {
+          line += 1;
+          ch = 0;
+          timer = window.setTimeout(tick, p ? 140 : 260);
+        }
+      };
+      timer = window.setTimeout(tick, 180);
+    };
+    photo.addEventListener('pointerenter', start);
+    photo.addEventListener('pointerleave', () => {
+      stop();
+      hud.classList.remove('is-on');
+    });
   }
 </script>
 <style>
@@ -2037,41 +2122,35 @@ const addAttrs = (a: AddedItem) => {
   }
 
   /* ---------- hover: photo ----------
-     Developer style: a short RGB-split glitch on the portrait, code corner brackets, a scan line
-     clipped to the portrait's outline, and a typed <developer /> tag with a blinking caret. */
-  .added :global(.add-image .code-hud) {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
+     Developer style: a short RGB-split glitch on the portrait, code brackets framing the circle,
+     a scan line clipped to the portrait's outline, and a small terminal that types a few lines.
+     The overlay (.code-hud) is placed by the script above; .is-on is set while hovering. */
+  .added :global(.code-hud) {
     display: none;
+    z-index: 10;
+    pointer-events: none !important;
     font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-    --hud: color-mix(in srgb, var(--text, #fff) 85%, transparent);
+    --hud: color-mix(in srgb, var(--text, #fff) 88%, transparent);
+    --hud-dim: color-mix(in srgb, var(--text, #fff) 66%, transparent);
+  }
+
+  .added :global(.code-hud .ch-frame) {
+    position: absolute;
   }
 
   .added :global(.code-hud .ch-corner) {
     position: absolute;
-    width: 11%;
+    width: 13%;
     aspect-ratio: 1;
     border: 2px solid var(--hud);
     opacity: 0;
-    transition: opacity 0.3s ease, translate 0.45s cubic-bezier(.2, .8, .2, 1);
+    transition: opacity 0.3s ease, translate 0.5s cubic-bezier(.2, .8, .2, 1);
   }
 
-  .added :global(.code-hud .ch-corner.tl) {
-    top: 2%;
-    left: 13%;
-    border-right: 0;
-    border-bottom: 0;
-    translate: -10px -10px;
-  }
-
-  .added :global(.code-hud .ch-corner.br) {
-    right: 9.5%;
-    bottom: 32%;
-    border-left: 0;
-    border-top: 0;
-    translate: 10px 10px;
-  }
+  .added :global(.code-hud .ch-corner.tl) { top: 0; left: 0; border-right: 0; border-bottom: 0; translate: -12px -12px; }
+  .added :global(.code-hud .ch-corner.tr) { top: 0; right: 0; border-left: 0; border-bottom: 0; translate: 12px -12px; }
+  .added :global(.code-hud .ch-corner.bl) { bottom: 0; left: 0; border-right: 0; border-top: 0; translate: -12px 12px; }
+  .added :global(.code-hud .ch-corner.br) { bottom: 0; right: 0; border-left: 0; border-top: 0; translate: 12px 12px; }
 
   .added :global(.code-hud .ch-scan) {
     position: absolute;
@@ -2086,32 +2165,76 @@ const addAttrs = (a: AddedItem) => {
     transition: opacity 0.3s ease;
   }
 
-  .added :global(.code-hud .ch-tag) {
+  .added :global(.code-hud .ch-term) {
     position: absolute;
-    top: 2%;
-    left: calc(13% + 14px);
-    translate: 0 -0.15em;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    font-size: max(11px, calc(15px * var(--s, 1)));
-    letter-spacing: 0.02em;
+    width: 40ch;
+    box-sizing: border-box;
+    padding: 0.55em 0.85em 0.7em;
+    border: 1px solid color-mix(in srgb, var(--text, #fff) 16%, transparent);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--bg, #000) 80%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 14px 40px rgb(0 0 0 / 0.35);
+    font-size: 14px;
+    line-height: 1.55;
     color: var(--hud);
     opacity: 0;
-    transition: opacity 0.25s ease;
+    translate: 0 10px;
+    transition: opacity 0.3s ease, translate 0.45s cubic-bezier(.2, .8, .2, 1);
   }
 
-  .added :global(.code-hud .ch-text) {
-    display: inline-block;
-    overflow: hidden;
-    white-space: nowrap;
-    width: 0;
+  .added :global(.code-hud .ch-bar) {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0 0 0.45em;
+    padding-bottom: 0.4em;
+    border-bottom: 1px solid color-mix(in srgb, var(--text, #fff) 10%, transparent);
+  }
+
+  .added :global(.code-hud .ch-bar i) {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--hud-dim);
+    opacity: 0.6;
+  }
+
+  .added :global(.code-hud .ch-bar b) {
+    margin-left: 6px;
+    font-weight: 400;
+    font-size: 0.85em;
+    color: var(--hud-dim);
+  }
+
+  .added :global(.code-hud .ch-lines) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(6 * 1.55em);
+  }
+
+  .added :global(.code-hud .ch-line) {
+    white-space: pre;
+  }
+
+  .added :global(.code-hud .ch-line em) {
+    font-style: normal;
+    color: var(--hud-dim);
+  }
+
+  .added :global(.code-hud .ch-line.res) {
+    color: var(--hud-dim);
   }
 
   .added :global(.code-hud .ch-caret) {
+    display: inline-block;
     width: 0.55em;
-    height: 1.1em;
+    height: 1.05em;
+    margin-left: 2px;
+    vertical-align: -0.15em;
     background: var(--hud);
+    animation: code-blink 0.9s steps(1, end) infinite;
   }
 
   @keyframes code-glitch {
@@ -2123,11 +2246,10 @@ const addAttrs = (a: AddedItem) => {
   }
 
   @keyframes code-scan { from { background-position: 0 100%, 0 0; } to { background-position: 0 -100%, 0 0; } }
-  @keyframes code-type { from { width: 0; } to { width: 13.6ch; } }
   @keyframes code-blink { 50% { opacity: 0; } }
 
   @media (hover: hover) and (min-width: 1024px) {
-    .added :global(.add-image .code-hud) {
+    .added :global(.code-hud) {
       display: block;
     }
 
@@ -2135,39 +2257,23 @@ const addAttrs = (a: AddedItem) => {
       animation: code-glitch 0.45s steps(1, end) 1;
     }
 
-    .added :global(.add-image:hover .ch-corner) {
+    .added :global(.code-hud.is-on .ch-corner),
+    .added :global(.code-hud.is-on .ch-term) {
       opacity: 1;
       translate: 0 0;
     }
 
-    .added :global(.add-image:hover .ch-scan) {
+    .added :global(.code-hud.is-on .ch-scan) {
       opacity: 1;
       animation: code-scan 2.2s linear infinite;
-    }
-
-    .added :global(.add-image:hover .ch-tag) {
-      opacity: 1;
-    }
-
-    .added :global(.add-image:hover .ch-text) {
-      animation: code-type 0.9s steps(13, end) 0.15s forwards;
-    }
-
-    .added :global(.add-image:hover .ch-caret) {
-      animation: code-blink 0.9s steps(1, end) infinite;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .added :global(.add-image:hover img),
-    .added :global(.add-image:hover .ch-scan),
-    .added :global(.add-image:hover .ch-caret) {
-      animation: none;
-    }
-
-    .added :global(.add-image:hover .ch-text) {
-      animation: none;
-      width: 13.6ch;
+    .added :global(.code-hud .ch-scan),
+    .added :global(.code-hud .ch-caret) {
+      animation: none !important;
     }
   }
 
