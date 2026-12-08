@@ -3,6 +3,7 @@ import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import ContextMenu from '../components/ContextMenu.astro';
 import ConsoleHello from '../components/ConsoleHello.astro';
+import Cursor from '../components/Cursor.astro';
 
 interface Props {
   title?: string;
@@ -52,6 +53,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <slot />
     <ContextMenu />
     <ConsoleHello />
+    <Cursor />
   </body>
 </html>
 
