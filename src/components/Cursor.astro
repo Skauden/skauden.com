@@ -1,137 +1,104 @@
 ---
-// Custom mouse cursor: a small dot that follows the mouse exactly, and a ring
-// that trails behind it. Over links and buttons the ring grows and turns blue;
-// while pressing, it shrinks. Only for a real mouse (not touch); text fields
-// keep the normal text cursor.
+// Terminal-style mouse cursor. It is the real system cursor, swapped through
+// CSS, so it moves with no lag, just like the default one. It is drawn as pixel
+// art in the right-click terminal's colours: a dark fill with a light outline,
+// so it shows on both the dark and the light theme.
+//   arrow   everywhere
+//   pointer the same arrow in blue, over links and buttons
+//   text    a terminal block caret, in text fields
+
+const OUT = '#e4e4e7'; // terminal text colour (outline)
+const INK = '#0b0b0d'; // terminal background (fill)
+const BLUE = '#5b8cff'; // site accent (fill on links)
+
+// K = outline, W = fill, . = see-through
+const ARROW = [
+  'K...........',
+  'KK..........',
+  'KWK.........',
+  'KWWK........',
+  'KWWWK.......',
+  'KWWWWK......',
+  'KWWWWWK.....',
+  'KWWWWWWK....',
+  'KWWWWWWWK...',
+  'KWWWWWWWWK..',
+  'KWWWWWWWWWK.',
+  'KWWWWWWKKKKK',
+  'KWWWKWWK....',
+  'KWWK.KWWK...',
+  'KWK..KWWK...',
+  'KK....KWWK..',
+  'K.....KWWK..',
+  '.......KWWK.',
+  '.......KWWK.',
+  '........KK..',
+];
+
+// Block caret, like a terminal's text cursor.
+const CARET = [
+  'KKKKKKKK',
+  'KWWWWWWK',
+  'KWWWWWWK',
+  'KWWWWWWK',
+  'KWWWWWWK',
+  'KWWWWWWK',
+  'KWWWWWWK',
+  'KWWWWWWK',
+  'KWWWWWWK',
+  'KWWWWWWK',
+  'KWWWWWWK',
+  'KWWWWWWK',
+  'KWWWWWWK',
+  'KWWWWWWK',
+  'KWWWWWWK',
+  'KKKKKKKK',
+];
+
+/** Turn a pixel map into an SVG data URL, `scale` device pixels per cell. */
+function svg(map: string[], fill: string, outline: string, scale: number) {
+  const w = map[0].length;
+  const h = map.length;
+  let rects = '';
+  map.forEach((row, y) =>
+    [...row].forEach((c, x) => {
+      if (c === '.') return;
+      rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c === 'K' ? outline : fill}"/>`;
+    }),
+  );
+  const s =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${h * scale}" ` +
+    `viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${rects}</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(s)}`;
+}
+
+/** CSS cursor value with a sharp 2x version for high-density screens. */
+function cursor(map: string[], fill: string, outline: string, hx: number, hy: number, fallback: string) {
+  const one = svg(map, fill, outline, 1);
+  const two = svg(map, fill, outline, 2);
+  return {
+    plain: `url("${one}") ${hx} ${hy}, ${fallback}`,
+    sharp: `-webkit-image-set(url("${one}") 1x, url("${two}") 2x) ${hx} ${hy}, ${fallback}`,
+  };
+}
+
+const arrow = cursor(ARROW, INK, OUT, 0, 0, 'default');
+const pointer = cursor(ARROW, BLUE, OUT, 0, 0, 'pointer');
+const text = cursor(CARET, OUT, INK, 4, 8, 'text');
+
+const LINK =
+  'a[href], button:not(:disabled), [role="button"], [role="menuitem"]:not(:disabled), label, select, summary';
+const FIELD =
+  'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable=""], [contenteditable="true"]';
+
+// `html *` beats the cursor rules inside components; the link and field rules
+// are more specific still, and also cover everything inside a link.
+const css = `
+@media (hover: hover) and (pointer: fine) {
+  html, html * { cursor: ${arrow.plain} !important; cursor: ${arrow.sharp} !important; }
+  html :is(${LINK}), html :is(${LINK}) * { cursor: ${pointer.plain} !important; cursor: ${pointer.sharp} !important; }
+  html :is(${FIELD}) { cursor: ${text.plain} !important; cursor: ${text.sharp} !important; }
+}`;
 ---
 
-<div class="cur" aria-hidden="true" data-cur>
-  <span class="cur-ring" data-cur-ring></span>
-  <span class="cur-dot" data-cur-dot></span>
-</div>
-
-<script>
-  const root = document.documentElement;
-  const wrap = document.querySelector<HTMLElement>('[data-cur]');
-  const ring = document.querySelector<HTMLElement>('[data-cur-ring]');
-  const dot = document.querySelector<HTMLElement>('[data-cur-dot]');
-  const fine = matchMedia('(hover: hover) and (pointer: fine)');
-
-  if (wrap && ring && dot && fine.matches) {
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const INTERACTIVE = 'a, button, [role="button"], [role="menuitem"], label, select, summary';
-    const TEXT = 'input:not([type="button"]):not([type="submit"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable=""], [contenteditable="true"]';
-
-    let x = -100, y = -100; // mouse
-    let rx = x, ry = y; // ring (trails)
-    let running = false;
-
-    const frame = () => {
-      rx += (x - rx) * 0.2;
-      ry += (y - ry) * 0.2;
-      ring.style.transform = `translate(${rx}px, ${ry}px)`;
-      if (Math.abs(x - rx) > 0.1 || Math.abs(y - ry) > 0.1) requestAnimationFrame(frame);
-      else running = false;
-    };
-
-    addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      x = e.clientX;
-      y = e.clientY;
-      root.classList.add('has-cur');
-      wrap.classList.add('is-in');
-      dot.style.transform = `translate(${x}px, ${y}px)`;
-      if (still) {
-        rx = x; ry = y;
-        ring.style.transform = `translate(${x}px, ${y}px)`;
-      } else if (!running) {
-        running = true;
-        requestAnimationFrame(frame);
-      }
-
-      const t = e.target instanceof Element ? e.target : null;
-      const onText = !!t?.closest(TEXT);
-      wrap.classList.toggle('is-text', onText);
-      wrap.classList.toggle('is-link', !onText && !!t?.closest(INTERACTIVE));
-    }, { passive: true });
-
-    addEventListener('pointerdown', () => wrap.classList.add('is-down'));
-    addEventListener('pointerup', () => wrap.classList.remove('is-down'));
-    document.addEventListener('pointerleave', () => wrap.classList.remove('is-in'));
-    addEventListener('blur', () => wrap.classList.remove('is-in', 'is-down'));
-  }
-</script>
-
-<style is:global>
-  /* Hide the normal arrow only once the custom cursor is running. */
-  @media (hover: hover) and (pointer: fine) {
-    html.has-cur,
-    html.has-cur * {
-      cursor: none !important;
-    }
-    html.has-cur :is(input, textarea, [contenteditable='']:not([contenteditable='false']), [contenteditable='true']) {
-      cursor: text !important;
-    }
-  }
-
-  .cur {
-    position: fixed;
-    inset: 0;
-    z-index: 2147483647;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-  .cur.is-in {
-    opacity: 1;
-  }
-  .cur.is-text {
-    opacity: 0;
-  }
-
-  .cur-dot,
-  .cur-ring {
-    position: absolute;
-    top: 0;
-    left: 0;
-    will-change: transform;
-  }
-
-  /* Each part is centred on the mouse point with a negative margin, so the
-     transform only carries the position. */
-  .cur-dot {
-    width: 6px;
-    height: 6px;
-    margin: -3px 0 0 -3px;
-    border-radius: 50%;
-    background: var(--text);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--bg) 70%, transparent);
-  }
-
-  .cur-ring::before {
-    content: '';
-    position: absolute;
-    width: 32px;
-    height: 32px;
-    margin: -16px 0 0 -16px;
-    border-radius: 50%;
-    border: 1.5px solid color-mix(in srgb, var(--text) 55%, transparent);
-    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s, border-color 0.25s;
-  }
-
-  .cur.is-link .cur-ring::before {
-    transform: scale(1.5);
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
-  }
-  .cur.is-link .cur-dot {
-    background: var(--accent);
-  }
-
-  .cur.is-down .cur-ring::before {
-    transform: scale(0.7);
-  }
-  .cur.is-link.is-down .cur-ring::before {
-    transform: scale(1.2);
-  }
-</style>
+<style is:inline set:html={css}></style>
