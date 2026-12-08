@@ -381,7 +381,7 @@ const addAttrs = (a: AddedItem) => {
   {/* Page background (theme lab): a pattern or soft light behind everything. */}
   <div class="site-bg" aria-hidden="true" data-site-bg {...bgScaled}></div>
   <Fragment set:html={`<style>${BG_CSS}</style>`} />
-  {/* Abstract background art: soft light clouds, slowly turning orbit rings, a flowing wave line
+  {/* Abstract background art: soft light clouds, slowly turning orbit rings
       and small floating shapes in the empty areas. Drawn on the 1544 x 735 design canvas; each
       layer follows the mouse a little (parallax, see the script below). */}
   <div class="deco" aria-hidden="true" data-deco>
@@ -535,14 +535,10 @@ const addAttrs = (a: AddedItem) => {
     }
   </div>
 
-  {/* Background art along the bottom (waves, bottom-right orbit rings, two small shapes): same
+  {/* Background art along the bottom (bottom-right orbit rings, two small shapes): same
       look as the rest, but drawn in front of the frosted strip (same level, later in the page),
       so the strip doesn't blur them. Everything else stays in front of it. */}
   <div class="deco deco-front" aria-hidden="true" data-deco style={`z-index: ${stripZ}`}>
-    <svg class="deco-layer deco-far" data-waves viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
-      <path class="ln wave" d="M-20 640 C 180 590, 330 700, 520 650 S 860 560, 1040 630 S 1380 700, 1580 610" />
-      <path class="ln wave faint w2" d="M-20 668 C 200 625, 350 720, 540 676 S 880 600, 1060 660 S 1390 720, 1580 640" />
-    </svg>
     {/* Bottom-right orbit rings: their own layer, not faded out like the rest. */}
     <svg class="deco-layer deco-far deco-corner deco-spin rev" data-spin="1490 700" data-rings="170 250" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
       <g>
@@ -587,14 +583,16 @@ const addAttrs = (a: AddedItem) => {
 </script>
 <script>
   // Scrolling cards (added in the Builder) start moving.
-  import { runFeeds, setFeedsIdle } from '../lib/feed';
-  import { watchIdle, onPauseChange } from '../lib/idle';
+  import { runFeeds, setFeedsIdle, setFeedsHoverOnly } from '../lib/feed';
+  import { watchIdle, onPauseChange, onOpeningEnd } from '../lib/idle';
   import { runExtras } from '../lib/extras';
   import { runBackgrounds } from '../lib/backgrounds';
   runFeeds();
   // Background motion pauses when the visitor is idle or the window isn't active (GPU rest).
   watchIdle();
   onPauseChange(setFeedsIdle);
+  // The cards scroll during the opening seconds, then only while the mouse is on them.
+  onOpeningEnd(() => setFeedsHoverOnly(true));
   runExtras();
   runBackgrounds();
   // Ring layers turn around their ring's centre: find where that lands on screen
@@ -656,11 +654,10 @@ const addAttrs = (a: AddedItem) => {
     let raf = 0;
     let px = 0;
     let py = 0;
-    // Layer, and how far it drifts (px) as the mouse goes from the centre to the edge. The bottom
-    // wave lines stay put, so their cut-out around the photo never has to be redrawn.
+    // Layer, and how far it drifts (px) as the mouse goes from the centre to the edge.
     const drift: [HTMLElement, number, number][] = [];
     for (const deco of decos)
-      for (const el of deco.querySelectorAll<HTMLElement>(':scope > .deco-far:not([data-waves]), :scope > .deco-near, :scope > .deco-cloud'))
+      for (const el of deco.querySelectorAll<HTMLElement>(':scope > .deco-far, :scope > .deco-near, :scope > .deco-cloud'))
         drift.push(el.classList.contains('deco-cloud') ? [el, -30, -20] : el.classList.contains('deco-near') ? [el, -34, -24] : [el, -14, -10]);
     addEventListener('pointermove', (e) => {
       px = e.clientX / innerWidth - 0.5;
@@ -733,51 +730,6 @@ const addAttrs = (a: AddedItem) => {
     else pic.addEventListener('load', place, { once: true });
     addEventListener('resize', place, { passive: true });
     new MutationObserver(place).observe(photo, { attributes: true, attributeFilter: ['style'] });
-
-    // The bottom wave lines pass behind the photo: they stay in front of the frosted strip, but
-    // are cut out wherever the photo is (its cut-out shape, softened by the photo's edge fade).
-    // Mask = layer's own right-side fade x (1 - photo x photo fade).
-    const waves = document.querySelector<SVGSVGElement>('[data-waves]');
-    if (waves) {
-      const baseMask = getComputedStyle(waves).maskImage;
-      // Split "a(...), b(...)" into its top-level layers.
-      const layers = (v: string) => {
-        const out: string[] = [];
-        let depth = 0, start = 0;
-        for (let i = 0; i < v.length; i++) {
-          if (v[i] === '(') depth++;
-          else if (v[i] === ')') depth--;
-          else if (v[i] === ',' && depth === 0) { out.push(v.slice(start, i).trim()); start = i + 1; }
-        }
-        out.push(v.slice(start).trim());
-        return out;
-      };
-      const cutWaves = () => {
-        const src = pic.currentSrc || pic.src;
-        const w = waves.getBoundingClientRect();
-        const b = pic.getBoundingClientRect();
-        if (!src || !w.width || !b.width) return;
-        const k = w.width / (waves.clientWidth || w.width); // page shrink factor
-        const pos = `${(b.left - w.left) / k}px ${(b.top - w.top) / k}px`;
-        const size = `${b.width / k}px ${b.height / k}px`;
-        const fadeMask = getComputedStyle(photo).maskImage;
-        const fades = fadeMask && fadeMask !== 'none' ? layers(fadeMask) : [];
-        const base = baseMask && baseMask !== 'none' ? [baseMask] : [];
-        const list = [...base, 'linear-gradient(#000, #000)', `url("${src}")`, ...fades];
-        const st = waves.style;
-        st.maskImage = list.join(', ');
-        st.maskRepeat = 'no-repeat';
-        st.maskSize = list.map((_, i) => (i < base.length + 1 ? '100% 100%' : size)).join(', ');
-        st.maskPosition = list.map((_, i) => (i < base.length + 1 ? '0 0' : pos)).join(', ');
-        st.maskComposite = list.map((_, i) => (i < base.length ? 'intersect' : i === base.length ? 'exclude' : 'intersect')).join(', ');
-      };
-      let wRaf = 0;
-      const queueCut = () => { if (!wRaf) wRaf = requestAnimationFrame(() => { wRaf = 0; cutWaves(); }); };
-      if (pic.complete) cutWaves();
-      else pic.addEventListener('load', cutWaves, { once: true });
-      addEventListener('resize', queueCut, { passive: true });
-      new MutationObserver(queueCut).observe(photo, { attributes: true, attributeFilter: ['style'] });
-    }
 
     const LINES: [string, string][] = [
       ['$ ', 'npm run build'],
@@ -925,11 +877,6 @@ const addAttrs = (a: AddedItem) => {
     transition: translate 0.8s cubic-bezier(.2, .8, .2, 1);
   }
 
-  /* Bottom wave lines don't drift with the mouse (their photo cut-out would need redrawing). */
-  .deco-far[data-waves] {
-    translate: none;
-  }
-
   .deco :global(.ln) {
     fill: none;
     stroke: currentColor;
@@ -980,21 +927,6 @@ const addAttrs = (a: AddedItem) => {
     mask-image: none;
   }
 
-  /* The wave line flows sideways. */
-  .deco :global(.wave) {
-    stroke-dasharray: 160 14 3 14;
-    /* Fades in when the page opens, then flows sideways. */
-    animation:
-      in-fade 2s ease-out 0.3s backwards,
-      deco-flow 30s linear infinite;
-  }
-
-  .deco :global(.wave.w2) {
-    stroke-dasharray: 3 12;
-    animation-duration: 2s, 45s;
-    animation-direction: normal, reverse;
-  }
-
   /* Small shapes pop in one after another when the page opens, then bob up and down, each at
      its own pace. (Duration / delay pairs: pop-in, then bobbing.) */
   .fl {
@@ -1034,7 +966,6 @@ const addAttrs = (a: AddedItem) => {
 
   /* Endless background motion. */
   @keyframes deco-spin { to { rotate: 360deg; } }
-  @keyframes deco-flow { to { stroke-dashoffset: -1200; } }
   @keyframes deco-float {
     0% { translate: 0 0; rotate: 0deg; }
     100% { translate: 0 -14px; rotate: 45deg; }

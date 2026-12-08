@@ -11,6 +11,14 @@ const IDLE_MS = 8000;
 
 type Listener = (paused: boolean) => void;
 const listeners: Listener[] = [];
+const openingEnd: (() => void)[] = [];
+let opening = true;
+
+/** Run `fn` once the opening seconds are over (straight away if they already are). */
+export function onOpeningEnd(fn: () => void) {
+  if (opening) openingEnd.push(fn);
+  else fn();
+}
 let paused = false;
 let started = false;
 
@@ -72,6 +80,8 @@ export function watchIdle() {
   timer = window.setTimeout(() => {
     grace = false;
     document.documentElement.classList.remove('is-opening');
+    opening = false;
+    openingEnd.forEach((fn) => fn());
     // After the opening seconds: keep going only if the visitor is here and was using the page
     // just now; then it stops once they leave it alone.
     const left = IDLE_MS - (performance.now() - lastInput);

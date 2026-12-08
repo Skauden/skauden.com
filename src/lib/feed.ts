@@ -156,7 +156,7 @@ export function feedVars(el: HTMLElement, a: FeedData) {
 }
 
 // ---------- animation: one loop for every scrolling-cards item on the page ----------
-type Feed = { view: HTMLElement; box: HTMLElement; pos: number; paused: boolean };
+type Feed = { view: HTMLElement; box: HTMLElement; pos: number; paused: boolean; hover: boolean };
 const feeds: Feed[] = [];
 let running = false;
 const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -175,9 +175,19 @@ export function runFeeds(root: ParentNode = document) {
     // above and below the middle one.
     const start = loopH();
     if (start > 0 && view.scrollTop < start) view.scrollTop += start;
-    const f: Feed = { view, box, pos: view.scrollTop, paused: false };
-    view.addEventListener('mouseenter', () => box.dataset.hoverGo || (f.paused = true));
-    view.addEventListener('mouseleave', () => ((f.pos = view.scrollTop), (f.paused = false)));
+    const f: Feed = { view, box, pos: view.scrollTop, paused: false, hover: false };
+    view.addEventListener('mouseenter', () => {
+      // Hovering keeps them moving (in hover-only mode, see setFeedsHoverOnly, it's what starts them).
+      f.hover = true;
+      startLoop();
+    });
+    view.addEventListener('mouseleave', () => {
+      f.hover = false;
+      f.pos = view.scrollTop;
+      f.paused = false;
+    });
+    // While moving, the mouse wheel still scrolls them by hand.
+    view.addEventListener('wheel', (e) => { if (!f.paused) f.pos += e.deltaY; }, { passive: true });
     // While paused, the wheel scrolls it by hand; keep the loop endless.
     view.addEventListener(
       'scroll',
@@ -204,8 +214,23 @@ export function setFeedsIdle(v: boolean) {
   if (!v) startLoop();
 }
 
+// Hover-only mode: the cards stand still and only move while the mouse is on them (they keep
+// moving then even if the visitor is otherwise idle).
+let hoverOnly = false;
+export function setFeedsHoverOnly(v: boolean) {
+  hoverOnly = v;
+  feeds.forEach((f) => {
+    f.paused = false;
+    f.pos = f.view.scrollTop;
+  });
+  startLoop();
+}
+
+/** Should the loop run? While a feed is hovered, or (normal mode) while the visitor is active. */
+const wanted = () => feeds.some((f) => f.hover) || (!idle && !hoverOnly);
+
 function startLoop() {
-  if (running || idle || !feeds.length) return;
+  if (running || !feeds.length || !wanted()) return;
   running = true;
   {
     let last = performance.now();
@@ -221,7 +246,8 @@ function startLoop() {
         const speed = Number(f.box.dataset.speed ?? 28) || 0;
         const h = f.loopH();
         if (!f.paused && h > 0) {
-          if (!reduce && speed > 0) f.pos += speed * dt * (f.box.dataset.dir === 'down' ? -1 : 1);
+          const moving = !hoverOnly || f.hover;
+          if (moving && !reduce && speed > 0) f.pos += speed * dt * (f.box.dataset.dir === 'down' ? -1 : 1);
           // Stay on the middle copy of the list (also when standing still, or after a rebuild).
           if (Math.abs(f.view.scrollTop - f.pos) > 2 && (reduce || speed <= 0)) f.pos = f.view.scrollTop;
           while (f.pos < h) f.pos += h;
@@ -230,7 +256,7 @@ function startLoop() {
         }
         shape(f);
       }
-      if (feeds.length && !idle) requestAnimationFrame(tick);
+      if (feeds.length && wanted()) requestAnimationFrame(tick);
       else running = false;
     };
     requestAnimationFrame(tick);
