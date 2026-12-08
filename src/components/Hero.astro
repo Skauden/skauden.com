@@ -597,35 +597,43 @@ const addAttrs = (a: AddedItem) => {
     hud.innerHTML =
       '<span class="ch-scan"></span>' +
       '<span class="ch-frame"><span class="ch-corner tl"></span><span class="ch-corner tr"></span>' +
-      '<span class="ch-corner bl"></span><span class="ch-corner br"></span></span>' +
-      '<span class="ch-term"><span class="ch-lines"></span></span>';
-    photo.after(hud);
+      '<span class="ch-corner bl"></span><span class="ch-corner br"></span></span>';
+    // The typed text gets its own layer above the scrolling cards (z-index 13), so it stays
+    // readable where it runs over them; the rest stays below the frosted strip.
+    const hudText = document.createElement('div');
+    hudText.className = 'add code-hud code-hud-text';
+    hudText.setAttribute('aria-hidden', 'true');
+    hudText.innerHTML = '<span class="ch-term"><span class="ch-lines"></span></span>';
+    photo.after(hud, hudText);
     const frame = hud.querySelector<HTMLElement>('.ch-frame')!;
-    const term = hud.querySelector<HTMLElement>('.ch-term')!;
-    const out = hud.querySelector<HTMLElement>('.ch-lines')!;
+    const term = hudText.querySelector<HTMLElement>('.ch-term')!;
+    const out = hudText.querySelector<HTMLElement>('.ch-lines')!;
 
     // Same place, size and scale as the photo.
     const place = () => {
-      hud.style.left = photo.style.left;
-      hud.style.top = photo.style.top;
-      hud.style.width = photo.offsetWidth + 'px';
-      hud.style.height = photo.offsetHeight + 'px';
+      for (const el of [hud, hudText]) {
+        el.style.left = photo.style.left;
+        el.style.top = photo.style.top;
+        el.style.width = photo.offsetWidth + 'px';
+        el.style.height = photo.offsetHeight + 'px';
+      }
       hud.style.setProperty('--src', `url("${pic.currentSrc || pic.src}")`);
-      // Frame the visible circle (in the photo's own, unscaled pixels).
-      const circles = [...document.querySelectorAll<HTMLElement>('.added .add-shape.shape-circle')];
-      const c = circles.map((e) => e.getBoundingClientRect()).sort((x, y) => y.width - x.width)[0];
+      // Positions are fractions of the photo box (its own, unscaled pixels), measured from the
+      // dark-mode circle behind the head. Fixed fractions keep everything in the same place in
+      // light mode too, where that circle isn't shown.
       const r = photo.getBoundingClientRect();
-      if (!c || !r.width) return;
-      const k = photo.offsetWidth / r.width;
-      const pad = 0.045 * c.width * k;
-      const L = (c.left - r.left) * k - pad;
-      const T = (c.top - r.top) * k - pad;
-      const W = c.width * k + pad * 2;
-      const H = c.height * k + pad * 2;
+      if (!r.width) return;
+      const P = photo.offsetWidth;
+      const k = P / r.width;
+      const L = P * 0.158;
+      const T = P * -0.0678;
+      const W = P * 0.7381;
+      const H = W;
       Object.assign(frame.style, { left: L + 'px', top: T + 'px', width: W + 'px', height: H + 'px' });
       // Terminal text: starts at the tip of the shirt collar and runs to the right.
-      term.style.left = L + W * 0.74 + 'px';
-      term.style.top = T + H * 0.745 + 'px';
+      // (+2 / -2: on-screen pixel nudges, converted to the photo's own pixels with k.)
+      term.style.left = P * 0.7042 + 2 * k + 'px';
+      term.style.top = P * 0.482 - 2 * k + 'px';
     };
     if (pic.complete) place();
     else pic.addEventListener('load', place, { once: true });
@@ -656,6 +664,7 @@ const addAttrs = (a: AddedItem) => {
       if (!wide.matches) return;
       stop();
       hud.classList.add('is-on');
+      hudText.classList.add('is-on');
       if (calm.matches) return render(LINES.length - 1, Infinity);
       let line = 0;
       let ch = 0;
@@ -678,6 +687,7 @@ const addAttrs = (a: AddedItem) => {
     photo.addEventListener('pointerleave', () => {
       stop();
       hud.classList.remove('is-on');
+      hudText.classList.remove('is-on');
     });
   }
 </script>
@@ -2130,6 +2140,28 @@ const addAttrs = (a: AddedItem) => {
     font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
     --hud: color-mix(in srgb, var(--text, #fff) 88%, transparent);
     --hud-dim: color-mix(in srgb, var(--text, #fff) 66%, transparent);
+  }
+
+  .added :global(.code-hud.code-hud-text) {
+    z-index: 13;
+  }
+
+  /* Light mode: the colour-inverting blend only sees the photo layer, not the light page behind
+     it, so white text would vanish there. Instead the text stays white with a dark outline, which
+     reads on the dark shirt and on the light page alike. */
+  :global([data-theme='light']) .added :global(.code-hud.code-hud-text) {
+    mix-blend-mode: normal;
+  }
+
+  :global([data-theme='light']) .added :global(.code-hud-text .ch-term) {
+    text-shadow:
+      0 0 1px rgb(0 0 0 / 0.95),
+      0 0 3px rgb(0 0 0 / 0.85),
+      0 1px 6px rgb(0 0 0 / 0.55);
+  }
+
+  :global([data-theme='light']) .added :global(.code-hud-text .ch-caret) {
+    box-shadow: 0 0 3px rgb(0 0 0 / 0.85);
   }
 
   .added :global(.code-hud .ch-frame) {
