@@ -595,17 +595,21 @@ const addAttrs = (a: AddedItem) => {
     hud.className = 'add code-hud';
     hud.setAttribute('aria-hidden', 'true');
     hud.innerHTML =
-      '<span class="ch-scan"></span>' +
-      '<span class="ch-frame"><span class="ch-corner tl"></span><span class="ch-corner tr"></span>' +
-      '<span class="ch-corner bl"></span><span class="ch-corner br"></span></span>';
-    // The typed text gets its own layer above the scrolling cards (z-index 13), so it stays
-    // readable where it runs over them; the rest stays below the frosted strip.
+      '<span class="ch-scan"></span>';
+    // Layers: the scan line sits with the photo (below the frosted strip); the brackets and the
+    // typed text get their own layer in front of the strip and the scrolling cards.
     const hudText = document.createElement('div');
     hudText.className = 'add code-hud code-hud-text';
     hudText.setAttribute('aria-hidden', 'true');
-    hudText.innerHTML = '<span class="ch-term"><span class="ch-lines"></span></span>';
+    hudText.innerHTML =
+      '<span class="ch-frame"><span class="ch-corner tl"></span><span class="ch-corner tr"></span>' +
+      '<span class="ch-corner bl"></span><span class="ch-corner br"></span></span>' +
+      '<span class="ch-term"><span class="ch-lines"></span></span>';
     photo.after(hud, hudText);
-    const frame = hud.querySelector<HTMLElement>('.ch-frame')!;
+    const feed = document.querySelector<HTMLElement>('.added .add-feed');
+    hud.style.zIndex = getComputedStyle(photo).zIndex;
+    hudText.style.zIndex = String((parseInt(feed ? getComputedStyle(feed).zIndex : '', 10) || 12) + 1);
+    const frame = hudText.querySelector<HTMLElement>('.ch-frame')!;
     const term = hudText.querySelector<HTMLElement>('.ch-term')!;
     const out = hudText.querySelector<HTMLElement>('.ch-lines')!;
 
@@ -2131,19 +2135,18 @@ const addAttrs = (a: AddedItem) => {
      The overlay (.code-hud) is placed by the script above; .is-on is set while hovering. */
   .added :global(.code-hud) {
     display: none;
-    /* Same level as the photo, so the frosted strip along the bottom (z-index 10) stays on top
-       and keeps blurring the photo. */
-    z-index: 9;
+    /* z-index is set by the script: the scan layer shares the photo's level (under the frosted
+       strip), the brackets + text layer sits in front of the strip and the cards. */
     pointer-events: none !important;
-    /* Blends with the page (the overlay is its own layer, so this must be set here, not on the text). */
-    mix-blend-mode: difference;
     font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
     --hud: color-mix(in srgb, var(--text, #fff) 88%, transparent);
     --hud-dim: color-mix(in srgb, var(--text, #fff) 66%, transparent);
   }
 
+  /* Brackets + typed text: blend with the page so the text reads black over the white circle and
+     white over the dark photo (set on the layer itself, as it is its own stacking group). */
   .added :global(.code-hud.code-hud-text) {
-    z-index: 13;
+    mix-blend-mode: difference;
   }
 
   /* Light mode: the colour-inverting blend only sees the photo layer, not the light page behind
