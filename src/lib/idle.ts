@@ -67,8 +67,11 @@ export function watchIdle() {
   });
 
   set(false);
+  // "is-opening" on <html> while the opening seconds last (the rings only turn freely then).
+  document.documentElement.classList.add('is-opening');
   timer = window.setTimeout(() => {
     grace = false;
+    document.documentElement.classList.remove('is-opening');
     // After the opening seconds: keep going only if the visitor is here and was using the page
     // just now; then it stops once they leave it alone.
     const left = IDLE_MS - (performance.now() - lastInput);

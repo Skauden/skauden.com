@@ -387,7 +387,7 @@ const addAttrs = (a: AddedItem) => {
   <div class="deco" aria-hidden="true" data-deco>
     <div class="deco-cloud deco-cloud-a"></div>
     {/* Spinning rings: the whole layer turns (cheap for the graphics card: no redraw each frame). */}
-    <svg class="deco-layer deco-far deco-spin" data-spin="120 90" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
+    <svg class="deco-layer deco-far deco-spin" data-spin="120 90" data-rings="210 300 390" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
       <g>
         <circle cx="120" cy="90" r="210" class="ln" />
         <circle cx="120" cy="90" r="300" class="ln dash" />
@@ -544,7 +544,7 @@ const addAttrs = (a: AddedItem) => {
       <path class="ln wave faint w2" d="M-20 668 C 200 625, 350 720, 540 676 S 880 600, 1060 660 S 1390 720, 1580 640" />
     </svg>
     {/* Bottom-right orbit rings: their own layer, not faded out like the rest. */}
-    <svg class="deco-layer deco-far deco-corner deco-spin rev" data-spin="1490 700" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
+    <svg class="deco-layer deco-far deco-corner deco-spin rev" data-spin="1490 700" data-rings="170 250" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
       <g>
         <circle cx="1490" cy="700" r="170" class="ln faint" />
         <circle cx="1490" cy="700" r="250" class="ln dash" />
@@ -611,6 +611,45 @@ const addAttrs = (a: AddedItem) => {
     });
   setSpin();
   addEventListener('resize', setSpin, { passive: true });
+  // The rings turn during the opening seconds, then only while the mouse is on one of their lines
+  // (within HIT px of a circle). They get the class "ring-on" then (see .deco-spin in the CSS).
+  {
+    const HIT = 26;
+    let rraf = 0;
+    let mx = -1e4;
+    let my = -1e4;
+    const check = () => {
+      rraf = 0;
+      spins.forEach((svg) => {
+        const [cx, cy] = (svg.dataset.spin ?? '0 0').split(' ').map(Number);
+        const radii = (svg.dataset.rings ?? '').split(' ').map(Number).filter(Boolean);
+        // Measured from the layer's (unturned) box: its parent, plus the mouse-drift shift.
+        const host = svg.parentElement as HTMLElement;
+        const r = host.getBoundingClientRect();
+        const k = r.width / (host.offsetWidth || r.width); // page shrink factor
+        const w = svg.clientWidth;
+        const h = svg.clientHeight;
+        if (!w || !h) return;
+        const [tx = 0, ty = 0] = (svg.style.translate || '').split(' ').map((v) => parseFloat(v) || 0);
+        const s = Math.max(w / 1544, h / 735);
+        // Centre of the rings on screen (they turn around it, so it never moves).
+        const ox = r.left + (tx + (w - 1544 * s) / 2 + cx * s) * k;
+        const oy = r.top + (ty + (h - 735 * s) / 2 + cy * s) * k;
+        const d = Math.hypot(mx - ox, my - oy);
+        const on = radii.some((rad) => Math.abs(d - rad * s * k) <= HIT);
+        svg.classList.toggle('ring-on', on);
+      });
+    };
+    addEventListener('pointermove', (e) => {
+      mx = e.clientX;
+      my = e.clientY;
+      if (!rraf) rraf = requestAnimationFrame(check);
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => {
+      mx = my = -1e4;
+      if (!rraf) rraf = requestAnimationFrame(check);
+    });
+  }
   // Background art follows the mouse a little (desktop only, not with reduced motion).
   const decos = [...document.querySelectorAll<HTMLElement>('[data-deco]')];
   if (decos.length && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
@@ -927,6 +966,12 @@ const addAttrs = (a: AddedItem) => {
   .deco-spin.rev {
     animation-duration: 2s, 120s;
     animation-direction: normal, reverse;
+  }
+
+  /* After the opening seconds the rings only turn while the mouse is on one of their lines
+     (class set by script); otherwise they hold still where they are. */
+  :global(html:not(.is-opening)) .deco-spin:not(.ring-on) {
+    animation-play-state: running, paused;
   }
 
   .deco-corner,
