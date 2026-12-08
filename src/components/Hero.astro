@@ -296,6 +296,8 @@ const place = (v: number, total: number, near: number, pin?: 'start' | 'middle' 
 const PIN_Y: Record<string, 'start' | 'middle' | 'end'> = { top: 'start', middle: 'middle', bottom: 'end' };
 
 const bgScaled = bgAttrs(settings.bg);
+// The first headline is the page's <h1>.
+const firstHeadingId = layout.headline?.hidden ? added.find((a) => a.type === 'heading' && !a.hide)?.id : undefined;
 
 // ---- Phone layout (narrow screens, see the @media rule in the styles): the page becomes one
 // scrolling column. `--m` (the order number) says where each item goes in that column, top to bottom.
@@ -404,7 +406,7 @@ const addAttrs = (a: AddedItem) => {
 
   <div class="content">
     <div class="intro" data-intro {...lay('intro', false)}>
-      <h1 class="lay" {...lay('headline')}>{texts.headline}</h1>
+      {!layout.headline?.hidden && <h1 class="lay" {...lay('headline')}>{texts.headline}</h1>}
       <p class="description lay" {...lay('description')}>{texts.description}</p>
       <p class="available lay" {...lay('available')}>
         <i aria-hidden="true"></i><span>{texts.available}</span>
@@ -469,6 +471,24 @@ const addAttrs = (a: AddedItem) => {
         if (a.type === 'socials') return <nav {...addAttrs(a)} aria-label="Social links" set:html={socialsHtml(a)} />;
         if (a.type === 'email') return <div {...addAttrs(a)} set:html={emailHtml(a)} />;
         if (a.type === 'mode') return <div {...addAttrs(a)} set:html={modeHtml(a)} />;
+        // Headline: each letter in its own span so they can wave on hover. Screen readers get
+        // the whole text from aria-label.
+        if (a.type === 'heading') {
+          let i = 0;
+          const Tag = a.id === firstHeadingId ? 'h1' : 'div';
+          return (
+            <Tag {...addAttrs(a)} aria-label={(a.text ?? '').replace(/\n/g, ' ')}>
+              {(a.text ?? '').split('\n').map((line, n) => (
+                <Fragment>
+                  {n > 0 && '\n'}
+                  <span class="hl-line" aria-hidden="true">
+                    {[...line].map((ch) => <span class="ch" style={`--i: ${i++}`}>{ch}</span>)}
+                  </span>
+                </Fragment>
+              ))}
+            </Tag>
+          );
+        }
         return <div {...addAttrs(a)}>{a.text}</div>;
       })
     }
@@ -1748,6 +1768,64 @@ const addAttrs = (a: AddedItem) => {
 
   .added :global(.hdr-links a) {
     transition: color 0.2s;
+  }
+
+  /* ---------- hover: headline ----------
+     The letters ride a wave from left to right, the one under the mouse lifts and glows.
+     Only on devices with a real mouse; respects reduced motion. */
+  .added :global(h1.add-heading) {
+    margin: 0;
+  }
+
+  .added :global(.add-heading .ch) {
+    display: inline-block;
+    white-space: pre;
+    transition: scale 0.25s cubic-bezier(.2, .8, .2, 1), color 0.25s, text-shadow 0.35s;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .added :global(.add-heading) {
+      cursor: default;
+    }
+
+    .added :global(.add-heading:hover .ch) {
+      animation: hl-wave 0.7s cubic-bezier(.3, .7, .3, 1) calc(var(--i) * 28ms) both;
+      text-shadow: 0 0 28px color-mix(in srgb, var(--c, var(--text)) 35%, transparent);
+    }
+
+    .added :global(.add-heading .ch:hover) {
+      scale: 1.14;
+      color: var(--muted);
+    }
+  }
+
+  @keyframes hl-wave {
+    0% { translate: 0 0; }
+    40% { translate: 0 -0.12em; }
+    70% { translate: 0 0.02em; }
+    100% { translate: 0 0; }
+  }
+
+  /* ---------- hover: photo ----------
+     The portrait rises a little and brightens, and the circle behind the head glows brighter. */
+  .added :global(.add-image img) {
+    transform-origin: 50% 100%;
+    transition: scale 0.6s cubic-bezier(.2, .8, .2, 1), filter 0.6s ease;
+  }
+
+  .added :global(.add-shape.shape-circle) {
+    transition: filter 0.6s ease, transform 0.35s ease, opacity 0.35s ease;
+  }
+
+  @media (hover: hover) and (min-width: 1024px) {
+    .added :global(.add-image:hover img) {
+      scale: 1.035;
+      filter: brightness(1.08) contrast(1.06) drop-shadow(0 18px 40px rgb(0 0 0 / 0.45));
+    }
+
+    main:has(:global(.add-image:hover)) .added :global(.add-shape.shape-circle) {
+      filter: brightness(1.06) drop-shadow(0 0 46px color-mix(in srgb, var(--c, #fff) 55%, transparent));
+    }
   }
 
 

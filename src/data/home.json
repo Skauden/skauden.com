@@ -50,7 +50,7 @@
     },
     {
       "id": "x6nj1q3aa",
-      "x": 18.3,
+      "x": 21.3,
       "y": 46.5,
       "size": 2.2,
       "type": "heading",
@@ -59,7 +59,7 @@
     },
     {
       "id": "xt6j7cz7x",
-      "x": 18.3,
+      "x": 21.3,
       "y": 75.7,
       "size": 1,
       "type": "button",
@@ -71,7 +71,7 @@
     },
     {
       "id": "xur2o1hs9",
-      "x": 83.8,
+      "x": 80.8,
       "y": 54.4,
       "size": 0.99,
       "type": "feed",
@@ -80,32 +80,32 @@
         {
           "title": "Sheru Bhai: The White Lion",
           "tag": "Android game",
-          "text": "The Sheru Bhai game: play as the white lion, made with Unity for Android phones.",
+          "text": "Play as Sheru Bhai, the white lion, in a wildlife game for Android phones. Built with Unity and custom shaders.",
           "badge": "Popular",
-          "meta": "Unity · C# · Android",
+          "meta": "Unity · C# · Shaders · Android",
           "hue": 40
         },
         {
           "title": "Scanimation",
           "tag": "Web app",
-          "text": "Drop in 3D characters and animations, retarget them between skeletons and export GLB. Runs fully in the browser, no uploads.",
-          "meta": "TypeScript · FBX · GLB",
+          "text": "Drop in FBX, GLB, DAE or OBJ characters, retarget animations between Mixamo, Unreal, Unity and Blender rigs, then export one GLB. Runs fully in the browser, no uploads.",
+          "meta": "TypeScript · FBX · GLB · Retargeting",
           "hue": 30
         },
         {
           "title": "You Alone",
           "tag": "Web game",
-          "text": "First-person zombie survival in the browser: hold the boarded-up house as every night brings a bigger wave.",
+          "text": "First-person zombie survival in the browser: hold the boarded-up house as every night brings a bigger wave. 100+ zombies on screen, every sound made in code.",
           "badge": "Soon",
-          "meta": "TypeScript · Browser",
+          "meta": "Three.js · TypeScript · WebAudio",
           "hue": 355
         },
         {
           "title": "Inpense",
           "tag": "Mobile app",
-          "text": "Simple, minimal, fast income and expense tracker with budgets, backups and CSV export.",
+          "text": "Simple, minimal, fast income and expense tracker with monthly budgets, receipts, search, backups and CSV export.",
           "badge": "Open source",
-          "meta": "Flutter · Dart",
+          "meta": "Flutter · Dart · SQLite",
           "hue": 150,
           "href": "https://github.com/Skauden/Inpense"
         },
@@ -119,8 +119,8 @@
         {
           "title": "Chatspromo",
           "tag": "Android app",
-          "text": "WhatsApp group tools: grow a group with its invite link, add contacts and send saved messages.",
-          "meta": "Flutter · Dart",
+          "text": "WhatsApp group tools: grow a group with its invite link and QR code, add contacts and send saved messages with safe, randomised delays.",
+          "meta": "Flutter · Dart · Kotlin",
           "hue": 140
         },
         {
@@ -135,9 +135,17 @@
         {
           "title": "Autosave Contact",
           "tag": "Android app",
-          "text": "Extracts WhatsApp group members and auto-saves unknown numbers.",
-          "meta": "Flutter · Dart",
+          "text": "Extracts WhatsApp group members and auto-saves unknown numbers to your contacts.",
+          "meta": "Flutter · Dart · Kotlin",
           "hue": 200
+        },
+        {
+          "title": "Skauden on GitHub",
+          "tag": "Open source",
+          "text": "Inpense, Nulanote and the code for this website are open source. Follow along for what ships next.",
+          "meta": "github.com/Skauden",
+          "hue": 300,
+          "href": "https://github.com/Skauden"
         }
       ],
       "noHint": true,
@@ -160,7 +168,7 @@
     {
       "size": 1,
       "type": "button",
-      "x": 7,
+      "x": 10,
       "y": 75.7,
       "text": "Get in touch",
       "href": "mailto:hello@skauden.com",
@@ -170,7 +178,7 @@
     {
       "size": 1.05,
       "type": "text",
-      "x": 17.6,
+      "x": 20.6,
       "y": 66.3,
       "wrap": 480,
       "lineHeight": 1.6,
@@ -180,7 +188,7 @@
     {
       "size": 1.08,
       "type": "socials",
-      "x": 5.4,
+      "x": 8.4,
       "y": 93.1,
       "socials": [
         {
