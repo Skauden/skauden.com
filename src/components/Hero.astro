@@ -379,6 +379,41 @@ const addAttrs = (a: AddedItem) => {
   {/* Page background (theme lab): a pattern or soft light behind everything. */}
   <div class="site-bg" aria-hidden="true" data-site-bg {...bgScaled}></div>
   <Fragment set:html={`<style>${BG_CSS}</style>`} />
+  {/* Abstract background art: soft light clouds, slowly turning orbit rings, a flowing wave line
+      and small floating shapes in the empty areas. Drawn on the 1544 x 735 design canvas; each
+      layer follows the mouse a little (parallax, see the script below). */}
+  <div class="deco" aria-hidden="true" data-deco>
+    <div class="deco-cloud deco-cloud-a"></div>
+    <div class="deco-cloud deco-cloud-b"></div>
+    <svg class="deco-layer deco-far" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
+      <g class="deco-spin" style="transform-origin: 120px 90px">
+        <circle cx="120" cy="90" r="210" class="ln" />
+        <circle cx="120" cy="90" r="300" class="ln dash" />
+        <circle cx="120" cy="90" r="390" class="ln faint" />
+        <circle cx="330" cy="90" r="4" class="dot" />
+        <circle cx="120" cy="390" r="3" class="dot" />
+      </g>
+      <g class="deco-spin rev" style="transform-origin: 1490px 700px">
+        <circle cx="1490" cy="700" r="170" class="ln faint" />
+        <circle cx="1490" cy="700" r="250" class="ln dash" />
+        <circle cx="1240" cy="700" r="3.5" class="dot" />
+      </g>
+      <path class="ln wave" d="M-20 640 C 180 590, 330 700, 520 650 S 860 560, 1040 630 S 1380 700, 1580 610" />
+      <path class="ln wave faint w2" d="M-20 668 C 200 625, 350 720, 540 676 S 880 600, 1060 660 S 1390 720, 1580 640" />
+    </svg>
+    <svg class="deco-layer deco-near" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
+      <g class="fl f1"><path class="ln" d="M560 150 h16 M568 142 v16" /></g>
+      <g class="fl f2"><rect x="940" y="118" width="14" height="14" rx="3" class="ln" transform="rotate(20 947 125)" /></g>
+      <g class="fl f3"><circle cx="455" cy="300" r="7" class="ln" /></g>
+      <g class="fl f4"><path class="ln" d="M1008 520 h12 M1014 514 v12" /></g>
+      <g class="fl f5"><circle cx="300" cy="610" r="2.5" class="dot" /></g>
+      <g class="fl f6"><circle cx="1500" cy="140" r="6" class="ln" /></g>
+      <g class="fl f7"><path class="ln" d="M64 330 h14 M71 323 v14" /></g>
+      <g class="fl f8"><circle cx="905" cy="430" r="2.5" class="dot" /></g>
+      <g class="fl f9"><path class="ln" d="M700 70 l10 10 M710 70 l-10 10" /></g>
+      <g class="fl f10"><circle cx="1180" cy="60" r="2" class="dot" /></g>
+    </svg>
+  </div>
   {!layout.photo?.hidden && <div class="glow" aria-hidden="true"></div>}
   {/* Same box as the photo, so the circle stays behind the head when the photo moves. */}
   {
@@ -530,6 +565,23 @@ const addAttrs = (a: AddedItem) => {
   runFeeds();
   runExtras();
   runBackgrounds();
+  // Background art follows the mouse a little (desktop only, not with reduced motion).
+  const deco = document.querySelector<HTMLElement>('[data-deco]');
+  if (deco && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+    let raf = 0;
+    let px = 0;
+    let py = 0;
+    addEventListener('pointermove', (e) => {
+      px = e.clientX / innerWidth - 0.5;
+      py = e.clientY / innerHeight - 0.5;
+      if (!raf)
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          deco.style.setProperty('--px', px.toFixed(3));
+          deco.style.setProperty('--py', py.toFixed(3));
+        });
+    }, { passive: true });
+  }
 </script>
 <style>
   /* Black background in dark mode (front page). */
@@ -564,6 +616,154 @@ const addAttrs = (a: AddedItem) => {
     isolation: isolate;
     /* Sizes in cqw / cqh are % of this page box, as in the Builder's page frame. */
     container-type: size;
+  }
+
+  /* ---------- abstract background art ---------- */
+  .deco {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--text);
+    --px: 0;
+    --py: 0;
+  }
+
+  .deco-cloud {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    translate: calc(var(--px) * -30px) calc(var(--py) * -20px);
+    transition: translate 0.8s cubic-bezier(.2, .8, .2, 1);
+    animation: deco-drift 26s ease-in-out infinite alternate;
+  }
+
+  /* Soft light behind the headline and in the lower right, so the black isn't flat. */
+  .deco-cloud-a {
+    left: -8%;
+    top: 22%;
+    width: 46%;
+    height: 70%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--text) 13%, transparent), transparent);
+  }
+
+  .deco-cloud-b {
+    right: -10%;
+    bottom: -25%;
+    width: 50%;
+    height: 80%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 18%, transparent), transparent);
+    animation-duration: 32s;
+    animation-direction: alternate-reverse;
+  }
+
+  :global([data-theme='light']) .deco-cloud-a {
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--text) 6%, transparent), transparent);
+  }
+
+  .deco-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    transition: translate 0.8s cubic-bezier(.2, .8, .2, 1);
+  }
+
+  .deco-far {
+    translate: calc(var(--px) * -14px) calc(var(--py) * -10px);
+  }
+
+  .deco-near {
+    translate: calc(var(--px) * -34px) calc(var(--py) * -24px);
+  }
+
+  .deco :global(.ln) {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-linecap: round;
+    opacity: calc(0.26 - var(--is-light, 0) * 0.08);
+    vector-effect: non-scaling-stroke;
+  }
+
+  .deco :global(.ln.faint) {
+    opacity: calc(0.14 - var(--is-light, 0) * 0.04);
+  }
+
+  .deco :global(.ln.dash) {
+    stroke-dasharray: 2 9;
+    opacity: calc(0.36 - var(--is-light, 0) * 0.12);
+  }
+
+  .deco :global(.dot) {
+    fill: currentColor;
+    opacity: calc(0.6 - var(--is-light, 0) * 0.2);
+  }
+
+  /* Orbit rings turn very slowly. */
+  .deco-spin {
+    animation: deco-spin 90s linear infinite;
+  }
+
+  .deco-spin.rev {
+    animation-duration: 120s;
+    animation-direction: reverse;
+  }
+
+  /* The wave line flows sideways. */
+  .deco :global(.wave) {
+    stroke-dasharray: 160 14 3 14;
+    animation: deco-flow 30s linear infinite;
+  }
+
+  .deco :global(.wave.w2) {
+    stroke-dasharray: 3 12;
+    animation-duration: 45s;
+    animation-direction: reverse;
+  }
+
+  /* Small shapes bob up and down, each at its own pace. */
+  .fl {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: deco-float 9s ease-in-out infinite alternate;
+  }
+
+  .f2 { animation-duration: 11s; animation-delay: -3s; }
+  .f3 { animation-duration: 13s; animation-delay: -6s; }
+  .f4 { animation-duration: 10s; animation-delay: -2s; }
+  .f5 { animation-duration: 8s; animation-delay: -5s; }
+  .f6 { animation-duration: 12s; animation-delay: -1s; }
+  .f7 { animation-duration: 14s; animation-delay: -7s; }
+  .f8 { animation-duration: 9.5s; animation-delay: -4s; }
+  .f9 { animation-duration: 12.5s; animation-delay: -8s; }
+  .f10 { animation-duration: 10.5s; animation-delay: -2.5s; }
+
+  @keyframes deco-spin { to { rotate: 360deg; } }
+  @keyframes deco-flow { to { stroke-dashoffset: -1200; } }
+  @keyframes deco-float {
+    0% { translate: 0 0; rotate: 0deg; }
+    100% { translate: 0 -14px; rotate: 45deg; }
+  }
+  @keyframes deco-drift {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(4%, -5%) scale(1.12); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .deco *,
+    .deco :global(*) {
+      animation: none !important;
+    }
+  }
+
+  /* Phones: keep only the soft light and a few shapes, so the column stays calm. */
+  @media (max-width: 1023px) {
+    .deco-far {
+      opacity: 0.6;
+    }
   }
 
   .glow {
