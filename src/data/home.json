@@ -153,24 +153,6 @@
           "meta": "Flutter · Dart · Kotlin",
           "hue": 200,
           "icon": "/icons/autosave.webp"
-        },
-        {
-          "title": "Skauden.com",
-          "tag": "Website",
-          "text": "This website: my portfolio, built with Astro and hosted on Cloudflare.",
-          "badge": "Open source",
-          "meta": "Astro · TypeScript · Cloudflare",
-          "hue": 0,
-          "icon": "/favicon.svg",
-          "href": "https://github.com/Skauden/skauden.com"
-        },
-        {
-          "title": "Skauden on GitHub",
-          "tag": "Open source",
-          "text": "Inpense, Nulanote and the code for this website are open source. Follow along for what ships next.",
-          "meta": "github.com/Skauden",
-          "hue": 300,
-          "href": "https://github.com/Skauden"
         }
       ],
       "noHint": true,
