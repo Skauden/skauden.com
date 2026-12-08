@@ -4,8 +4,8 @@
 //   hand    over anything clickable (pops in with a small bounce)
 //   caret   in text fields (blinks like a terminal caret)
 // Clicking squeezes the cursor and sends out a small ring.
-// It follows the theme: black with a light edge on the light theme, white with
-// a dark edge on the dark theme. Mouse only; phones and touch screens keep
+// White with a dark edge on both themes, so it shows on any colour.
+// Mouse only; phones and touch screens keep
 // their normal behaviour.
 ---
 
@@ -132,8 +132,8 @@
   }
 
   .cur {
-    --cur-fill: var(--text);
-    --cur-edge: var(--bg);
+    --cur-fill: #fff;
+    --cur-edge: #09090b;
     position: fixed;
     inset: 0;
     z-index: 2147483647;
@@ -237,7 +237,10 @@
     height: 30px;
     margin: -15px 0 0 -15px;
     border-radius: 50%;
-    border: 2px solid var(--accent);
+    border: 2px solid var(--cur-fill);
+    box-shadow:
+      0 0 0 1px var(--cur-edge),
+      inset 0 0 0 1px var(--cur-edge);
     animation: cur-ring 0.45s ease-out forwards;
   }
   @keyframes cur-ring {
