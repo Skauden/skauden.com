@@ -218,7 +218,10 @@ function startLoop() {
           feeds.splice(i, 1);
           continue;
         }
-        const speed = Number(f.box.dataset.speed ?? 28) || 0;
+        // TEMP (testing): data-still on <html> (Layout.astro) also stops the cards scrolling by
+        // themselves; the mouse wheel still scrolls them. Remove with data-still.
+        const still = document.documentElement.hasAttribute('data-still');
+        const speed = still ? 0 : Number(f.box.dataset.speed ?? 28) || 0;
         const h = f.loopH();
         if (!f.paused && h > 0) {
           if (!reduce && speed > 0) f.pos += speed * dt * (f.box.dataset.dir === 'down' ? -1 : 1);
