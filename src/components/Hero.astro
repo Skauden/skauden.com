@@ -2422,6 +2422,15 @@ const addAttrs = (a: AddedItem) => {
     }
   }
 
+  /* The headline wave and the photo's terminal keep moving while the mouse is on them, also
+     when the mouse rests there (the idle pause would otherwise freeze them after 8 seconds). */
+  :global(html.is-idle) .added :global(.add-heading:hover .ch),
+  :global(html.is-idle) .added :global(.add-image:hover img),
+  :global(html.is-idle) .added :global(.code-hud.is-on .ch-scan),
+  :global(html.is-idle) .added :global(.code-hud.is-on .ch-caret) {
+    animation-play-state: running !important;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .added :global(.add-image:hover img),
     .added :global(.code-hud .ch-scan),
