@@ -2143,6 +2143,16 @@ const addAttrs = (a: AddedItem) => {
     100% { translate: 0 0; }
   }
 
+  /* ---------- frosted strip along the bottom: visible in dark mode ----------
+     Its normal tint is the page colour, which is black-on-black in dark mode, so the strip was
+     invisible there. In dark mode it gets a faint white frost and a little more blur instead.
+     Light mode is unchanged. */
+  :global(:root:not([data-theme='light'])) .added :global(.add-shape.shape-box[style*='backdrop-filter']) {
+    background: rgb(255 255 255 / 0.07) !important;
+    backdrop-filter: blur(14px) saturate(1.4) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(1.4) !important;
+  }
+
   /* ---------- hover: photo ----------
      Developer style: a short RGB-split glitch on the portrait, code brackets framing the circle,
      a scan line clipped to the portrait's outline, and a small terminal that types a few lines.
