@@ -1,0 +1,31 @@
+---
+// A short hello in the browser console, for developers who open the developer tools.
+// Nothing is blocked: the page is open to look at, and this turns a curious visitor into a contact.
+import home from '../data/home.json';
+
+const email = home.footer?.email ?? 'hello@skauden.com';
+---
+
+<script is:inline define:vars={{ email }}>
+  (function () {
+    if (window.__skaudenHello) return;
+    window.__skaudenHello = true;
+    var badge =
+      'background:#09090b;color:#fafafa;font:700 22px/1.4 ui-monospace,Consolas,monospace;' +
+      'padding:6px 14px;border-radius:6px;border:1px solid #34343a;';
+    var text = 'font:13px/1.6 ui-monospace,Consolas,monospace;';
+    var dim = text + 'color:#8b8b93;';
+    var bold = text + 'font-weight:700;';
+    console.log('%cskauden', badge);
+    console.log(
+      '%cHey developer 👋 Curious how this was built? Look around, nothing is hidden.\n' +
+        '%cAstro · TypeScript · hand-written CSS · hosted on Cloudflare\n\n' +
+        '%cLike what you see? I’m available for work.\n' +
+        '%c→ ' + email + '\n→ https://github.com/Skauden',
+      text,
+      dim,
+      bold,
+      text
+    );
+  })();
+</script>
