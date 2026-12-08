@@ -160,7 +160,7 @@ type Feed = { view: HTMLElement; box: HTMLElement; pos: number; paused: boolean;
 const feeds: Feed[] = [];
 let running = false;
 /** After the mouse wheel stops, the cards wait this long, then scroll by themselves again. */
-const WHEEL_RESUME_MS = 0;
+const WHEEL_RESUME_MS = 1000;
 const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Start every scrolling-cards item inside `root` that isn't moving yet. Safe to call often. */
@@ -191,16 +191,21 @@ export function runFeeds(root: ParentNode = document) {
     // Scrolling them with the mouse wheel stops the automatic movement straight away; the wheel
     // moves them by hand, and once the wheel has been still for WHEEL_RESUME_MS they carry on
     // scrolling by themselves from where they are.
+    // The wait restarts with every wheel step and every bit of the (smooth) scroll that follows,
+    // so it counts from when the cards have actually stopped moving.
     let resume = 0;
+    const waitThenResume = () => {
+      clearTimeout(resume);
+      resume = window.setTimeout(() => {
+        f.pos = view.scrollTop;
+        f.paused = false;
+      }, WHEEL_RESUME_MS);
+    };
     view.addEventListener(
       'wheel',
       () => {
         f.paused = true;
-        clearTimeout(resume);
-        resume = window.setTimeout(() => {
-          f.pos = view.scrollTop;
-          f.paused = false;
-        }, WHEEL_RESUME_MS);
+        waitThenResume();
       },
       { passive: true },
     );
@@ -209,6 +214,7 @@ export function runFeeds(root: ParentNode = document) {
       'scroll',
       () => {
         if (!f.paused) return;
+        waitThenResume();
         const h = loopH();
         if (h <= 0) return;
         if (view.scrollTop >= 2 * h) view.scrollTop -= h;
