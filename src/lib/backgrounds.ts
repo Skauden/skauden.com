@@ -103,11 +103,17 @@ export const BG_CSS = `
 .site-bg[data-bg="grid"]::before { ${base.grid} }
 .site-bg[data-bg="dots"]::before { ${base.dots} }
 .site-bg[data-bg="diagonal"]::before { ${base.diagonal} }
-/* Lit-up copy of the pattern, only round the mouse. */
-.site-bg[data-bg-glow]::after { display: block; -webkit-mask-image: radial-gradient(circle 190px at var(--mx, -999px) var(--my, -999px), #000, transparent 100%); mask-image: radial-gradient(circle 190px at var(--mx, -999px) var(--my, -999px), #000, transparent 100%); }
-.site-bg[data-bg="grid"][data-bg-glow]::after { ${lit.grid} }
-.site-bg[data-bg="dots"][data-bg-glow]::after { ${lit.dots} }
-.site-bg[data-bg="diagonal"][data-bg-glow]::after { ${lit.diagonal} }
+/* Lit-up copy of the pattern, only round the mouse. A small round window (.bgx-spot) moves with
+   the mouse, and the full-size lit pattern inside it (.bgx-spot-in) moves the other way, so it
+   stays lined up with the page's pattern. Both only move (no redraw), which keeps the graphics
+   card quiet; repainting a full-screen masked layer on every mouse move was very heavy. */
+.bgx-spot { display: none; position: absolute; left: 0; top: 0; width: 380px; height: 380px; overflow: hidden; will-change: transform; transform: translate(-9999px, -9999px);
+  -webkit-mask-image: radial-gradient(circle 190px at 50% 50%, #000, transparent 100%); mask-image: radial-gradient(circle 190px at 50% 50%, #000, transparent 100%); }
+.site-bg[data-bg-glow] .bgx-spot { display: block; }
+.bgx-spot-in { position: absolute; left: 0; top: 0; background-position: center; will-change: transform; }
+.site-bg[data-bg="grid"] .bgx-spot-in { ${lit.grid} }
+.site-bg[data-bg="dots"] .bgx-spot-in { ${lit.dots} }
+.site-bg[data-bg="diagonal"] .bgx-spot-in { ${lit.diagonal} }
 .site-bg[data-bg-move][data-bg="grid"]::before, .site-bg[data-bg-move][data-bg="grid"]::after,
 .site-bg[data-bg-move][data-bg="dots"]::before, .site-bg[data-bg-move][data-bg="dots"]::after { animation: bgx-pan 7s linear infinite; }
 .site-bg[data-bg-move][data-bg="diagonal"]::before, .site-bg[data-bg-move][data-bg="diagonal"]::after { animation: bgx-pan-d 5s linear infinite; background-size: calc(var(--bgx-size) * 1.41421) calc(var(--bgx-size) * 1.41421); }
@@ -153,11 +159,27 @@ export function runBackgrounds() {
   const tick = () => {
     raf = 0;
     document.querySelectorAll<HTMLElement>('.site-bg[data-bg-glow]').forEach((el) => {
+      let spot = el.querySelector<HTMLElement>(':scope > .bgx-spot');
+      if (!spot) {
+        spot = document.createElement('span');
+        spot.className = 'bgx-spot';
+        spot.innerHTML = '<span class="bgx-spot-in"></span>';
+        el.append(spot);
+      }
+      const inner = spot.firstElementChild as HTMLElement;
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      if (inner.offsetWidth !== w || inner.offsetHeight !== h) {
+        inner.style.width = `${w}px`;
+        inner.style.height = `${h}px`;
+      }
       const r = el.getBoundingClientRect();
       // The layer may be zoomed (Builder): convert screen px to its own px.
-      const k = r.width / (el.offsetWidth || r.width || 1) || 1;
-      el.style.setProperty('--mx', `${(x - r.left) / k}px`);
-      el.style.setProperty('--my', `${(y - r.top) / k}px`);
+      const k = r.width / (w || r.width || 1) || 1;
+      const sx = (x - r.left) / k - 190;
+      const sy = (y - r.top) / k - 190;
+      spot.style.transform = `translate(${sx}px, ${sy}px)`;
+      inner.style.transform = `translate(${-sx}px, ${-sy}px)`;
     });
   };
   window.addEventListener('pointermove', (e) => {

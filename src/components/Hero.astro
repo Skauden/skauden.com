@@ -617,16 +617,21 @@ const addAttrs = (a: AddedItem) => {
     let raf = 0;
     let px = 0;
     let py = 0;
+    // Layer, and how far it drifts (px) as the mouse goes from the centre to the edge. The bottom
+    // wave lines stay put, so their cut-out around the photo never has to be redrawn.
+    const drift: [HTMLElement, number, number][] = [];
+    for (const deco of decos)
+      for (const el of deco.querySelectorAll<HTMLElement>(':scope > .deco-far:not([data-waves]), :scope > .deco-near, :scope > .deco-cloud'))
+        drift.push(el.classList.contains('deco-cloud') ? [el, -30, -20] : el.classList.contains('deco-near') ? [el, -34, -24] : [el, -14, -10]);
     addEventListener('pointermove', (e) => {
       px = e.clientX / innerWidth - 0.5;
       py = e.clientY / innerHeight - 0.5;
       if (!raf)
         raf = requestAnimationFrame(() => {
           raf = 0;
-          for (const deco of decos) {
-            deco.style.setProperty('--px', px.toFixed(3));
-            deco.style.setProperty('--py', py.toFixed(3));
-          }
+          // Each layer is moved directly (not through a shared CSS variable, which made the
+          // browser recheck the whole background art on every mouse move).
+          for (const [el, fx, fy] of drift) el.style.translate = `${(px * fx).toFixed(1)}px ${(py * fy).toFixed(1)}px`;
         });
     }, { passive: true });
   }
@@ -714,12 +719,7 @@ const addAttrs = (a: AddedItem) => {
         const b = pic.getBoundingClientRect();
         if (!src || !w.width || !b.width) return;
         const k = w.width / (waves.clientWidth || w.width); // page shrink factor
-        // The layer drifts with the mouse (translate); measure from where it sits without the
-        // drift, and let CSS undo the drift on the mask, so the cut-out stays on the photo.
-        const [tx = 0, ty = 0] = getComputedStyle(waves).translate.split(' ').map((v) => parseFloat(v) || 0);
-        const x = (b.left - w.left) / k + tx;
-        const y = (b.top - w.top) / k + ty;
-        const pos = `calc(${x}px + var(--px, 0) * 14px) calc(${y}px + var(--py, 0) * 10px)`;
+        const pos = `${(b.left - w.left) / k}px ${(b.top - w.top) / k}px`;
         const size = `${b.width / k}px ${b.height / k}px`;
         const fadeMask = getComputedStyle(photo).maskImage;
         const fades = fadeMask && fadeMask !== 'none' ? layers(fadeMask) : [];
@@ -842,18 +842,16 @@ const addAttrs = (a: AddedItem) => {
     overflow: hidden;
     pointer-events: none;
     color: var(--text);
-    --px: 0;
-    --py: 0;
   }
 
   .deco-cloud {
     position: absolute;
+    /* translate is set by the mouse-drift script */
     border-radius: 50%;
     /* Soft without a blur filter (a 70px blur redrawn every frame was heavy on the graphics card):
        the box is 70px bigger all round and the gradient fades out gently instead. */
     margin: -70px;
     will-change: transform;
-    translate: calc(var(--px) * -30px) calc(var(--py) * -20px);
     transition: translate 0.8s cubic-bezier(.2, .8, .2, 1);
     animation: deco-drift 26s ease-in-out infinite alternate;
   }
@@ -879,22 +877,14 @@ const addAttrs = (a: AddedItem) => {
     width: 100%;
     height: 100%;
     overflow: visible;
+    /* Mouse drift (set by script) glides; kept on its own layer so moving it is cheap. */
+    will-change: translate;
     transition: translate 0.8s cubic-bezier(.2, .8, .2, 1);
   }
 
-  .deco-far {
-    translate: calc(var(--px) * -14px) calc(var(--py) * -10px);
-  }
-
-  /* Bottom wave lines: the photo cut-out in their mask (set by script) glides with the drift. */
+  /* Bottom wave lines don't drift with the mouse (their photo cut-out would need redrawing). */
   .deco-far[data-waves] {
-    transition:
-      translate 0.8s cubic-bezier(.2, .8, .2, 1),
-      mask-position 0.8s cubic-bezier(.2, .8, .2, 1);
-  }
-
-  .deco-near {
-    translate: calc(var(--px) * -34px) calc(var(--py) * -24px);
+    translate: none;
   }
 
   .deco :global(.ln) {
