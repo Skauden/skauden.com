@@ -15,6 +15,8 @@ export type FeedCard = {
   stat?: string;
   /** Small chips at the bottom, separated by "·". */
   meta?: string;
+  /** App icon (a path in public/, e.g. /icons/inpense.webp). Without it the tile shows initials. */
+  icon?: string;
   /** Colour of the icon tile (0–360 on the colour wheel). */
   hue?: number;
   /** Optional link: the whole card opens it. */
@@ -85,7 +87,7 @@ function cardHtml(c: FeedCard) {
   const close = c.href ? `</a></li>` : `</li>`;
   return (
     open +
-    `<div class="fc-top"><span class="fc-icon" style="--h:${Number(c.hue ?? 220) || 0}" aria-hidden="true">${esc(initials(c.title || '?'))}</span>` +
+    `<div class="fc-top"><span class="fc-icon${c.icon ? ' has-img' : ''}" style="--h:${Number(c.hue ?? 220) || 0}" aria-hidden="true">${c.icon ? `<img src="${esc(c.icon)}" alt="" width="40" height="40" decoding="async">` : esc(initials(c.title || '?'))}</span>` +
     `<div class="fc-title"><h3>${esc(c.title || 'Untitled')}</h3>${c.tag ? `<span>${esc(c.tag)}</span>` : ''}</div>` +
     (c.badge ? `<span class="fc-badge ${badgeClass(c.badge)}">${esc(c.badge)}</span>` : '') +
     `</div>` +

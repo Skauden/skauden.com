@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Scanimation</title>
+  <rect width="64" height="64" rx="14" fill="#17171c"/>
+  <!-- long hair behind the skull -->
+  <path d="M32 3.5c-7.8 0-12.6 5.6-12.6 12.8 0 5 1.4 8.6 2.2 11.4l-3 4.6c3.6 1 6.8.6 9.2-.9L32 27l4.2 4.4c2.4 1.5 5.6 1.9 9.2.9l-3-4.6c.8-2.8 2.2-6.4 2.2-11.4 0-7.2-4.8-12.8-12.6-12.8z" fill="#b45309"/>
+  <g fill="#f6efe2">
+    <!-- skull and jaw -->
+    <ellipse cx="32" cy="14.5" rx="7.6" ry="8"/>
+    <rect x="27.6" y="18.5" width="8.8" height="6" rx="2.4"/>
+  </g>
+  <g fill="#17171c">
+    <ellipse cx="29.1" cy="14.6" rx="2.3" ry="2.5"/>
+    <ellipse cx="34.9" cy="14.6" rx="2.3" ry="2.5"/>
+    <path d="M32 17.6l-1.1 2.2h2.2z"/>
+    <path d="M29.6 22.6h4.8" stroke="#17171c" stroke-width=".9"/>
+  </g>
+  <!-- bow -->
+  <g fill="#f472b6">
+    <path d="M36.2 6.4l-5-3.2v6.4z"/>
+    <path d="M36.2 6.4l5-3.2v6.4z"/>
+    <circle cx="36.2" cy="6.4" r="1.5" fill="#db2777"/>
+  </g>
+  <g fill="none" stroke="#f6efe2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- spine -->
+    <path d="M32 25.5v17" stroke-width="2.4"/>
+    <!-- collarbones and arms -->
+    <path d="M23.5 28.5h17" stroke-width="2.2"/>
+    <path d="M23.5 28.5l-3.6 9-2.2 8.5" stroke-width="2.2"/>
+    <path d="M40.5 28.5l3.6 9 2.2 8.5" stroke-width="2.2"/>
+    <!-- ribcage -->
+    <path d="M32 31c-3.6 0-6.4.8-6.4 2.4M32 31c3.6 0 6.4.8 6.4 2.4" stroke-width="1.8"/>
+    <path d="M32 34.6c-3.2 0-5.6.8-5.6 2.2M32 34.6c3.2 0 5.6.8 5.6 2.2" stroke-width="1.8"/>
+    <path d="M32 38c-2.6 0-4.4.6-4.4 1.8M32 38c2.6 0 4.4.6 4.4 1.8" stroke-width="1.8"/>
+    <!-- legs -->
+    <path d="M28.4 47.5l-1.8 7.5-.8 6.5" stroke-width="2.4"/>
+    <path d="M35.6 47.5l1.8 7.5.8 6.5" stroke-width="2.4"/>
+  </g>
+  <!-- wide pelvis -->
+  <path d="M32 42.4c-3.4 0-7.4.6-8.8 2.6 1 2.6 3.6 3.6 6 3.6L32 46l2.8 2.6c2.4 0 5-1 6-3.6-1.4-2-5.4-2.6-8.8-2.6z" fill="#f6efe2"/>
+</svg>

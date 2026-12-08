@@ -83,14 +83,24 @@
           "text": "Play as Sheru Bhai, the white lion, in a wildlife game for Android phones. Built with Unity and custom shaders.",
           "badge": "Popular",
           "meta": "Unity · C# · Shaders · Android",
-          "hue": 40
+          "hue": 40,
+          "icon": "/icons/sheru.webp"
         },
         {
           "title": "Scanimation",
           "tag": "Web app",
           "text": "Drop in FBX, GLB, DAE or OBJ characters, retarget animations between Mixamo, Unreal, Unity and Blender rigs, then export one GLB. Runs fully in the browser, no uploads.",
           "meta": "TypeScript · FBX · GLB · Retargeting",
-          "hue": 30
+          "hue": 30,
+          "icon": "/icons/scanimation.svg"
+        },
+        {
+          "title": "PTFL-Builder",
+          "tag": "Website builder",
+          "text": "Drag-and-drop portfolio website builder: visual editor, multi-page sites, project tabs, theme lab, live desktop, tablet and phone preview, and export as plain HTML, CSS and JS.",
+          "meta": "Astro · TypeScript",
+          "hue": 20,
+          "icon": "/icons/ptfl.svg"
         },
         {
           "title": "You Alone",
@@ -107,21 +117,24 @@
           "badge": "Open source",
           "meta": "Flutter · Dart · SQLite",
           "hue": 150,
-          "href": "https://github.com/Skauden/Inpense"
+          "href": "https://github.com/Skauden/Inpense",
+          "icon": "/icons/inpense.webp"
         },
         {
           "title": "Sheru Bhai Fighting Game",
           "tag": "Android game",
           "text": "A Sheru Bhai fighting game for Android phones, made with Unity.",
           "meta": "Unity · C# · Android",
-          "hue": 10
+          "hue": 10,
+          "icon": "/icons/fighting.webp"
         },
         {
           "title": "Chatspromo",
           "tag": "Android app",
           "text": "WhatsApp group tools: grow a group with its invite link and QR code, add contacts and send saved messages with safe, randomised delays.",
           "meta": "Flutter · Dart · Kotlin",
-          "hue": 140
+          "hue": 140,
+          "icon": "/icons/chatspromo.webp"
         },
         {
           "title": "Nulanote",
@@ -130,14 +143,26 @@
           "badge": "Open source",
           "meta": "Flutter · Dart",
           "hue": 260,
-          "href": "https://github.com/Skauden/Nulanote"
+          "href": "https://github.com/Skauden/Nulanote",
+          "icon": "/icons/nulanote.webp"
         },
         {
           "title": "Autosave Contact",
           "tag": "Android app",
           "text": "Extracts WhatsApp group members and auto-saves unknown numbers to your contacts.",
           "meta": "Flutter · Dart · Kotlin",
-          "hue": 200
+          "hue": 200,
+          "icon": "/icons/autosave.webp"
+        },
+        {
+          "title": "Skauden.com",
+          "tag": "Website",
+          "text": "This website: my portfolio, built with Astro and hosted on Cloudflare.",
+          "badge": "Open source",
+          "meta": "Astro · TypeScript · Cloudflare",
+          "hue": 0,
+          "icon": "/favicon.svg",
+          "href": "https://github.com/Skauden/skauden.com"
         },
         {
           "title": "Skauden on GitHub",

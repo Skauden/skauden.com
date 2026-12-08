@@ -1420,6 +1420,20 @@ const addAttrs = (a: AddedItem) => {
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
   }
 
+  /* Cards with the project's own app icon. */
+  .added :global(.add-feed .fc-icon.has-img) {
+    overflow: hidden;
+    background: var(--elevated);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  }
+
+  .added :global(.add-feed .fc-icon.has-img img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
   .added :global(.add-feed .fc-title) {
     flex: 1;
     min-width: 0;
