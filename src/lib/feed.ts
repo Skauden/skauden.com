@@ -229,51 +229,65 @@ export function reshapeFeeds() {
   feeds.forEach((f) => f.view.isConnected && shape(f));
 }
 
-// Depth, like a carousel: the middle card is full size; each step away from it is smaller and
-// fainter (with 5 shown: middle, two "little smaller", two "very small"). The cards are also
-// pulled together, so the smaller ones don't leave gaps and more of them fit in the box.
+// Depth, like a carousel. With 5 shown: the middle card is big, the cards right above and below
+// it are smaller and faded, the outermost two are very small and very faded. The cards are
+// stacked again from the middle out using their real (scaled) heights, so every gap is the same
+// and the middle card sits exactly on the vertical centre of the box.
 function shape(f: Feed) {
   const css = getComputedStyle(f.box);
   const focus = parseFloat(css.getPropertyValue('--f-focus')) || 1.08;
   const edge = Math.min(focus, parseFloat(css.getPropertyValue('--f-edge')) || FEED_EDGE);
   const shown = parseFloat(css.getPropertyValue('--f-shown')) || 5;
   const zoom = parseFloat(css.getPropertyValue('--f-zoom')) || 1;
+  const gap = parseFloat(css.getPropertyValue('--f-gap')) || 12;
   const n = Math.max(1, (shown - 1) / 2); // steps from the middle to the outermost card
   const view = f.view;
   if (!view.clientHeight) return;
   const cards = [...view.querySelectorAll<HTMLElement>('.fc')];
   if (!cards.length) return;
-  // Positions inside the scroll box (offsetTop is not affected by the transforms set below;
-  // the box is the cards' offsetParent).
+  // Natural positions inside the scroll box (offsetTop / offsetHeight ignore the transforms below).
   const tops = cards.map((c) => (c.offsetParent === view ? c.offsetTop : c.offsetTop + (c.parentElement?.offsetTop ?? 0)));
-  const pitch = cards.length > 1 ? (tops[tops.length - 1] - tops[0]) / (cards.length - 1) : cards[0].offsetHeight;
-  if (!(pitch > 0)) return;
+  const hs = cards.map((c) => c.offsetHeight * zoom);
+  const centres = tops.map((t, i) => t + hs[i] / 2);
   const mid = view.scrollTop + view.clientHeight / 2;
-  // Size at u steps from the middle, and how far (in steps of full-size cards) a card u steps
-  // away sits from the middle once everything is pulled together (the sum of the sizes on the way).
-  const size = (u: number) =>
-    u <= n ? focus - ((focus - edge) * u) / n : Math.max(edge * 0.75, edge - edge * 0.25 * (u - n));
-  const reach = (u: number) => {
-    if (u <= n) return focus * u - ((focus - edge) * u * u) / (2 * n);
-    const v = Math.min(u - n, 1);
-    return (n * (focus + edge)) / 2 + edge * v - (edge * 0.25 * v * v) / 2 + edge * 0.75 * Math.max(0, u - n - 1);
-  };
-  const half = view.clientHeight / 2;
-  const fit = Math.min(1, Math.max(0.3, (half - (edge * pitch) / 2) / (reach(n) * pitch)));
+  // Which card is in the middle: k, plus how far (0–1) the middle has moved on to card k + 1.
+  let k = 0;
+  while (k < cards.length - 2 && centres[k + 1] <= mid) k++;
+  const span = centres[k + 1] != null ? centres[k + 1] - centres[k] : hs[k] + gap;
+  const frac = Math.max(0, Math.min(1, (mid - centres[k]) / span));
+  const pos = k + frac; // the middle, in cards
+
+  // Size and fade at u steps from the middle.
+  const size = (u: number) => (u <= n ? focus - ((focus - edge) * u) / n : Math.max(edge * 0.7, edge - edge * 0.3 * (u - n)));
+  const fade = (u: number) => (u <= n ? 1 - 0.8 * Math.pow(u / n, 1.1) : Math.max(0, 0.2 * (1 - (u - n) / 0.6)));
+
+  // Stack outward from card k: y[i] is the centre of card i, relative to card k's centre.
+  const scale = cards.map((_, i) => size(Math.abs(i - pos)));
+  const y = new Array<number>(cards.length).fill(0);
+  for (let i = k + 1; i < cards.length; i++) y[i] = y[i - 1] + (hs[i - 1] * scale[i - 1]) / 2 + gap + (hs[i] * scale[i]) / 2;
+  for (let i = k - 1; i >= 0; i--) y[i] = y[i + 1] - (hs[i + 1] * scale[i + 1]) / 2 - gap - (hs[i] * scale[i]) / 2;
+  const shift = k + 1 < cards.length ? frac * y[k + 1] : 0; // slide smoothly toward the next card
+
+  // Shrink everything together if the 5 cards would not fit in the box. Worked out from the
+  // average card height, so it stays the same while the cards move (no pulsing).
+  const avg = hs.reduce((s, h) => s + h, 0) / hs.length;
+  let extent = (avg * focus) / 2;
+  for (let u = 1; u <= Math.floor(n); u++) extent += gap + avg * size(u);
+  const fit = Math.min(1, (view.clientHeight / 2 - 8) / (extent * 1.06));
+
   cards.forEach((card, i) => {
-    const next = tops[i + 1] ?? tops[i] + pitch;
-    const t = (tops[i] + (next - tops[i]) / 2 - mid) / pitch; // steps from the middle, signed
+    const t = i - pos;
     const u = Math.abs(t);
-    if (u > n + 2.5) {
+    if (u > n + 1) {
       if (card.style.visibility !== 'hidden') card.style.visibility = 'hidden';
       return;
     }
-    const scale = size(u);
-    const opacity = u <= n ? 1 - 0.72 * Math.pow(u / n, 1.25) : Math.max(0, 0.28 * (1 - (u - n) / 0.8));
-    const dy = (Math.sign(t) * reach(u) * fit - t) * pitch;
-    const blur = Math.max(0, u / n - 0.6) * 2.5;
+    const opacity = fade(u);
+    // Where the card should be (centre on the middle line + its stacked offset) minus where it is.
+    const dy = mid + (y[i] - shift) * fit - centres[i];
+    const blur = Math.max(0, u / n - 0.45) * 2.4;
     card.style.visibility = opacity < 0.01 ? 'hidden' : '';
-    card.style.transform = `translateY(${(dy / zoom).toFixed(1)}px) scale(${scale.toFixed(3)})`;
+    card.style.transform = `translateY(${(dy / zoom).toFixed(1)}px) scale(${(scale[i] * fit).toFixed(3)})`;
     card.style.opacity = opacity.toFixed(3);
     card.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : '';
     card.style.zIndex = String(100 - Math.round(u * 10));

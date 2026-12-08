@@ -72,7 +72,7 @@
     {
       "id": "xur2o1hs9",
       "x": 80.8,
-      "y": 54.4,
+      "y": 50,
       "size": 0.99,
       "type": "feed",
       "text": "",
@@ -156,12 +156,12 @@
         }
       ],
       "noHint": true,
-      "fh": 679,
+      "fh": 640,
       "contain": true,
       "shown": 5,
       "fw": 412,
-      "focus": 1,
-      "edge": 0.6
+      "focus": 1.12,
+      "edge": 0.52
     },
     {
       "size": 1,
