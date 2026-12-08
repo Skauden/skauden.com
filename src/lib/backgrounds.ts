@@ -109,7 +109,8 @@ export const BG_CSS = `
    card quiet; repainting a full-screen masked layer on every mouse move was very heavy. */
 .bgx-spot { display: none; position: absolute; left: 0; top: 0; width: 380px; height: 380px; overflow: hidden; will-change: transform; transform: translate(-9999px, -9999px);
   -webkit-mask-image: radial-gradient(circle 190px at 50% 50%, #000, transparent 100%); mask-image: radial-gradient(circle 190px at 50% 50%, #000, transparent 100%); }
-.site-bg[data-bg-glow] .bgx-spot { display: block; }
+.site-bg[data-bg-glow] .bgx-spot { display: block; opacity: 0; transition: opacity .5s ease; }
+.site-bg[data-bg-glow] .bgx-spot.on { opacity: 1; transition-duration: .2s; }
 .bgx-spot-in { position: absolute; left: 0; top: 0; background-position: center; will-change: transform; }
 .site-bg[data-bg="grid"] .bgx-spot-in { ${lit.grid} }
 .site-bg[data-bg="dots"] .bgx-spot-in { ${lit.dots} }
@@ -156,6 +157,13 @@ export function runBackgrounds() {
   let raf = 0;
   let x = 0;
   let y = 0;
+  let hide = 0;
+  let lit = false;
+  // Fade the glow out after 1 s without mouse movement; it comes back on the next move.
+  const show = (on: boolean) => {
+    lit = on;
+    document.querySelectorAll<HTMLElement>('.site-bg[data-bg-glow] > .bgx-spot').forEach((s) => s.classList.toggle('on', on));
+  };
   const tick = () => {
     raf = 0;
     document.querySelectorAll<HTMLElement>('.site-bg[data-bg-glow]').forEach((el) => {
@@ -180,15 +188,21 @@ export function runBackgrounds() {
       const sy = (y - r.top) / k - 190;
       spot.style.transform = `translate(${sx}px, ${sy}px)`;
       inner.style.transform = `translate(${-sx}px, ${-sy}px)`;
+      spot.classList.toggle('on', lit);
     });
   };
   window.addEventListener('pointermove', (e) => {
     x = e.clientX;
     y = e.clientY;
     if (!raf) raf = requestAnimationFrame(tick);
+    if (!lit) show(true);
+    clearTimeout(hide);
+    hide = window.setTimeout(() => show(false), 1000);
   }, { passive: true });
   document.addEventListener('pointerleave', () => {
     x = y = -9999;
+    clearTimeout(hide);
+    show(false);
     if (!raf) raf = requestAnimationFrame(tick);
   });
 }
