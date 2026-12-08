@@ -597,8 +597,9 @@ const addAttrs = (a: AddedItem) => {
   onPauseChange(setFeedsIdle);
   runExtras();
   runBackgrounds();
-  // Background art follows the mouse a little (desktop only, not with reduced motion).
-  // Spinning ring layers turn around their ring's centre: find where that lands on screen
+  // The background art no longer follows the mouse (moving those screen-sized layers on every
+  // mouse move kept the graphics card busy).
+  // Ring layers turn into place around their ring's centre: find where that lands on screen
   // (the art is scaled to cover the page, like background-size: cover).
   const spins = [...document.querySelectorAll<SVGSVGElement>('[data-spin]')];
   const setSpin = () =>
@@ -612,29 +613,6 @@ const addAttrs = (a: AddedItem) => {
     });
   setSpin();
   addEventListener('resize', setSpin, { passive: true });
-  const decos = [...document.querySelectorAll<HTMLElement>('[data-deco]')];
-  if (decos.length && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
-    let raf = 0;
-    let px = 0;
-    let py = 0;
-    // Layer, and how far it drifts (px) as the mouse goes from the centre to the edge. The bottom
-    // wave lines stay put, so their cut-out around the photo never has to be redrawn.
-    const drift: [HTMLElement, number, number][] = [];
-    for (const deco of decos)
-      for (const el of deco.querySelectorAll<HTMLElement>(':scope > .deco-far:not([data-waves]), :scope > .deco-near, :scope > .deco-cloud'))
-        drift.push(el.classList.contains('deco-cloud') ? [el, -30, -20] : el.classList.contains('deco-near') ? [el, -34, -24] : [el, -14, -10]);
-    addEventListener('pointermove', (e) => {
-      px = e.clientX / innerWidth - 0.5;
-      py = e.clientY / innerHeight - 0.5;
-      if (!raf)
-        raf = requestAnimationFrame(() => {
-          raf = 0;
-          // Each layer is moved directly (not through a shared CSS variable, which made the
-          // browser recheck the whole background art on every mouse move).
-          for (const [el, fx, fy] of drift) el.style.translate = `${(px * fx).toFixed(1)}px ${(py * fy).toFixed(1)}px`;
-        });
-    }, { passive: true });
-  }
   // Photo hover, developer style. The overlay sits beside the photo (not inside it, so the photo's
   // edge fade doesn't cut it off) with the same position and scale. Code brackets frame the circle
   // behind the head, and a small terminal types a few lines while the cursor is on the photo.
@@ -846,12 +824,10 @@ const addAttrs = (a: AddedItem) => {
 
   .deco-cloud {
     position: absolute;
-    /* translate is set by the mouse-drift script */
     border-radius: 50%;
     /* Soft without a blur filter (a 70px blur redrawn every frame was heavy on the graphics card):
        the box is 70px bigger all round and the gradient fades out gently instead. */
     margin: -70px;
-    transition: translate 0.8s cubic-bezier(.2, .8, .2, 1);
     /* Still (moving it kept the graphics card busy); it fades in once when the page opens. */
     animation: in-fade 1.6s ease-out 0.1s backwards;
   }
@@ -877,14 +853,6 @@ const addAttrs = (a: AddedItem) => {
     width: 100%;
     height: 100%;
     overflow: visible;
-    /* Mouse drift (set by script) glides; kept on its own layer so moving it is cheap. */
-    will-change: translate;
-    transition: translate 0.8s cubic-bezier(.2, .8, .2, 1);
-  }
-
-  /* Bottom wave lines don't drift with the mouse (their photo cut-out would need redrawing). */
-  .deco-far[data-waves] {
-    translate: none;
   }
 
   .deco :global(.ln) {
