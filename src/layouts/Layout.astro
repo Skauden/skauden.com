@@ -159,8 +159,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     outline-offset: 3px;
   }
 
-  /* TEMP (testing): with data-still on <html>, nothing moves. The
-     scrolling cards are stopped in lib/feed.ts (they move by script, not CSS animation). Remove data-still in this file to undo. */
+  /* TEMP (testing): with data-still on <html>, nothing moves except the
+     scrolling cards (they move by script, not CSS animation). Remove data-still in this file to undo. */
   html[data-still] *,
   html[data-still] *::before,
   html[data-still] *::after {
