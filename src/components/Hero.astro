@@ -598,8 +598,7 @@ const addAttrs = (a: AddedItem) => {
       '<span class="ch-scan"></span>' +
       '<span class="ch-frame"><span class="ch-corner tl"></span><span class="ch-corner tr"></span>' +
       '<span class="ch-corner bl"></span><span class="ch-corner br"></span></span>' +
-      '<span class="ch-term"><span class="ch-bar"><i></i><i></i><i></i><b>~/skauden</b></span>' +
-      '<span class="ch-lines"></span></span>';
+      '<span class="ch-term"><span class="ch-lines"></span></span>';
     photo.after(hud);
     const frame = hud.querySelector<HTMLElement>('.ch-frame')!;
     const term = hud.querySelector<HTMLElement>('.ch-term')!;
@@ -624,10 +623,9 @@ const addAttrs = (a: AddedItem) => {
       const W = c.width * k + pad * 2;
       const H = c.height * k + pad * 2;
       Object.assign(frame.style, { left: L + 'px', top: T + 'px', width: W + 'px', height: H + 'px' });
-      // Terminal: over the right shoulder, its right edge on the frame's right edge and its
-      // top a little above the frame's bottom, so it stays clear of the face and the footer.
-      term.style.left = L + W - term.offsetWidth + 'px';
-      term.style.top = T + H - term.offsetHeight * 0.42 + 'px';
+      // Terminal text: starts at the ear and runs to the right.
+      term.style.left = L + W * 0.715 + 'px';
+      term.style.top = T + H * 0.52 - term.offsetHeight / 2 + 'px';
     };
     if (pic.complete) place();
     else pic.addEventListener('load', place, { once: true });
@@ -635,12 +633,8 @@ const addAttrs = (a: AddedItem) => {
     new MutationObserver(place).observe(photo, { attributes: true, attributeFilter: ['style'] });
 
     const LINES: [string, string][] = [
-      ['$ ', 'whoami'],
-      ['', 'indie developer · games + saas'],
-      ['$ ', 'ls ./projects'],
-      ['', 'sheru-bhai  ptfl-builder  scanimation'],
-      ['$ ', 'npm run ship'],
-      ['', '✓ build passed · deployed'],
+      ['$ ', 'npm run build'],
+      ['', 'indie developer'],
     ];
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     let timer = 0;
@@ -2129,6 +2123,8 @@ const addAttrs = (a: AddedItem) => {
     display: none;
     z-index: 10;
     pointer-events: none !important;
+    /* Blends with the page (the overlay is its own layer, so this must be set here, not on the text). */
+    mix-blend-mode: difference;
     font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
     --hud: color-mix(in srgb, var(--text, #fff) 88%, transparent);
     --hud-dim: color-mix(in srgb, var(--text, #fff) 66%, transparent);
@@ -2165,53 +2161,23 @@ const addAttrs = (a: AddedItem) => {
     transition: opacity 0.3s ease;
   }
 
+  /* Two typed lines, no box. White with a difference blend, so they read as black over the
+     white circle and as white over the dark photo. */
   .added :global(.code-hud .ch-term) {
     position: absolute;
-    width: 40ch;
-    box-sizing: border-box;
-    padding: 0.55em 0.85em 0.7em;
-    border: 1px solid color-mix(in srgb, var(--text, #fff) 16%, transparent);
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--bg, #000) 80%, transparent);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    box-shadow: 0 14px 40px rgb(0 0 0 / 0.35);
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--hud);
+    width: 18ch;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #fff;
     opacity: 0;
-    translate: 0 10px;
+    translate: 0 8px;
     transition: opacity 0.3s ease, translate 0.45s cubic-bezier(.2, .8, .2, 1);
-  }
-
-  .added :global(.code-hud .ch-bar) {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    margin: 0 0 0.45em;
-    padding-bottom: 0.4em;
-    border-bottom: 1px solid color-mix(in srgb, var(--text, #fff) 10%, transparent);
-  }
-
-  .added :global(.code-hud .ch-bar i) {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--hud-dim);
-    opacity: 0.6;
-  }
-
-  .added :global(.code-hud .ch-bar b) {
-    margin-left: 6px;
-    font-weight: 400;
-    font-size: 0.85em;
-    color: var(--hud-dim);
   }
 
   .added :global(.code-hud .ch-lines) {
     display: flex;
     flex-direction: column;
-    min-height: calc(6 * 1.55em);
+    min-height: calc(2 * 1.6em);
   }
 
   .added :global(.code-hud .ch-line) {
@@ -2220,11 +2186,11 @@ const addAttrs = (a: AddedItem) => {
 
   .added :global(.code-hud .ch-line em) {
     font-style: normal;
-    color: var(--hud-dim);
+    opacity: 0.6;
   }
 
   .added :global(.code-hud .ch-line.res) {
-    color: var(--hud-dim);
+    opacity: 0.7;
   }
 
   .added :global(.code-hud .ch-caret) {
@@ -2233,7 +2199,7 @@ const addAttrs = (a: AddedItem) => {
     height: 1.05em;
     margin-left: 2px;
     vertical-align: -0.15em;
-    background: var(--hud);
+    background: currentColor;
     animation: code-blink 0.9s steps(1, end) infinite;
   }
 
