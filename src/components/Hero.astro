@@ -584,40 +584,22 @@ const addAttrs = (a: AddedItem) => {
         });
     }, { passive: true });
   }
-  // Photo hover: the portrait is pushed away from the cursor, harder the closer the cursor is
-  // to its centre, and springs back when the cursor leaves (wide screens, not with reduced motion).
+  // Photo hover, developer style: a code overlay (corner brackets, a scan line that follows the
+  // portrait's outline, and a typed tag) is added once; the CSS shows it on hover.
   const photo = document.querySelector<HTMLElement>('.added .add-image');
-  const repel = matchMedia('(hover: hover) and (min-width: 1024px) and (prefers-reduced-motion: no-preference)');
-  if (photo) {
-    const img = photo.querySelector<HTMLElement>('img');
-    let raf = 0;
-    let ex = 0;
-    let ey = 0;
-    const MAX = 26;
-    const reset = () => {
-      cancelAnimationFrame(raf);
-      raf = 0;
-      photo.style.removeProperty('--rx');
-      photo.style.removeProperty('--ry');
-    };
-    photo.addEventListener('pointermove', (e) => {
-      if (!repel.matches || !img) return;
-      ex = e.clientX;
-      ey = e.clientY;
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const r = photo.getBoundingClientRect();
-        const dx = ex - (r.left + r.width / 2);
-        const dy = ey - (r.top + r.height / 2);
-        const dist = Math.hypot(dx, dy) || 1;
-        const reach = Math.max(r.width, r.height) * 0.75;
-        const force = Math.max(0, 1 - dist / reach) ** 1.2;
-        photo.style.setProperty('--rx', ((-dx / dist) * MAX * force).toFixed(1) + 'px');
-        photo.style.setProperty('--ry', ((-dy / dist) * MAX * force * 0.6).toFixed(1) + 'px');
-      });
-    }, { passive: true });
-    photo.addEventListener('pointerleave', reset);
+  const pic = photo?.querySelector<HTMLImageElement>('img');
+  if (photo && pic) {
+    const hud = document.createElement('span');
+    hud.className = 'code-hud';
+    hud.setAttribute('aria-hidden', 'true');
+    hud.innerHTML =
+      '<span class="ch-corner tl"></span><span class="ch-corner br"></span>' +
+      '<span class="ch-scan"></span>' +
+      '<span class="ch-tag"><span class="ch-text">&lt;developer /&gt;</span><span class="ch-caret"></span></span>';
+    const setSrc = () => hud.style.setProperty('--src', `url("${pic.currentSrc || pic.src}")`);
+    if (pic.complete) setSrc();
+    else pic.addEventListener('load', setSrc, { once: true });
+    photo.append(hud);
   }
 </script>
 <style>
@@ -2055,11 +2037,138 @@ const addAttrs = (a: AddedItem) => {
   }
 
   /* ---------- hover: photo ----------
-     Repulsion: the portrait moves away from the cursor (set by the script above as --rx / --ry)
-     and springs back with a little overshoot when the cursor leaves. No zoom, no glow. */
-  .added :global(.add-image img) {
-    translate: var(--rx, 0px) var(--ry, 0px);
-    transition: translate 0.7s cubic-bezier(.34, 1.56, .64, 1);
+     Developer style: a short RGB-split glitch on the portrait, code corner brackets, a scan line
+     clipped to the portrait's outline, and a typed <developer /> tag with a blinking caret. */
+  .added :global(.add-image .code-hud) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+    --hud: color-mix(in srgb, var(--text, #fff) 85%, transparent);
+  }
+
+  .added :global(.code-hud .ch-corner) {
+    position: absolute;
+    width: 11%;
+    aspect-ratio: 1;
+    border: 2px solid var(--hud);
+    opacity: 0;
+    transition: opacity 0.3s ease, translate 0.45s cubic-bezier(.2, .8, .2, 1);
+  }
+
+  .added :global(.code-hud .ch-corner.tl) {
+    top: 2%;
+    left: 13%;
+    border-right: 0;
+    border-bottom: 0;
+    translate: -10px -10px;
+  }
+
+  .added :global(.code-hud .ch-corner.br) {
+    right: 9.5%;
+    bottom: 32%;
+    border-left: 0;
+    border-top: 0;
+    translate: 10px 10px;
+  }
+
+  .added :global(.code-hud .ch-scan) {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background:
+      linear-gradient(to bottom, transparent 0 46%, color-mix(in srgb, var(--text, #fff) 32%, transparent) 50%, transparent 54% 100%) 0 0 / 100% 200% no-repeat,
+      repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.07) 0 1px, transparent 1px 4px);
+    -webkit-mask: var(--src) center / 100% 100% no-repeat;
+    mask: var(--src) center / 100% 100% no-repeat;
+    mix-blend-mode: screen;
+    transition: opacity 0.3s ease;
+  }
+
+  .added :global(.code-hud .ch-tag) {
+    position: absolute;
+    top: 2%;
+    left: calc(13% + 14px);
+    translate: 0 -0.15em;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: max(11px, calc(15px * var(--s, 1)));
+    letter-spacing: 0.02em;
+    color: var(--hud);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .added :global(.code-hud .ch-text) {
+    display: inline-block;
+    overflow: hidden;
+    white-space: nowrap;
+    width: 0;
+  }
+
+  .added :global(.code-hud .ch-caret) {
+    width: 0.55em;
+    height: 1.1em;
+    background: var(--hud);
+  }
+
+  @keyframes code-glitch {
+    0% { filter: none; translate: 0 0; }
+    15% { filter: drop-shadow(-4px 0 0 rgb(255 0 80 / 0.7)) drop-shadow(4px 0 0 rgb(0 220 255 / 0.7)); translate: 3px 0; }
+    30% { filter: drop-shadow(3px 0 0 rgb(255 0 80 / 0.6)) drop-shadow(-3px 0 0 rgb(0 220 255 / 0.6)); translate: -2px 0; }
+    45% { filter: drop-shadow(-2px 0 0 rgb(255 0 80 / 0.5)) drop-shadow(2px 0 0 rgb(0 220 255 / 0.5)); translate: 1px 0; }
+    60%, 100% { filter: none; translate: 0 0; }
+  }
+
+  @keyframes code-scan { from { background-position: 0 100%, 0 0; } to { background-position: 0 -100%, 0 0; } }
+  @keyframes code-type { from { width: 0; } to { width: 13.6ch; } }
+  @keyframes code-blink { 50% { opacity: 0; } }
+
+  @media (hover: hover) and (min-width: 1024px) {
+    .added :global(.add-image .code-hud) {
+      display: block;
+    }
+
+    .added :global(.add-image:hover img) {
+      animation: code-glitch 0.45s steps(1, end) 1;
+    }
+
+    .added :global(.add-image:hover .ch-corner) {
+      opacity: 1;
+      translate: 0 0;
+    }
+
+    .added :global(.add-image:hover .ch-scan) {
+      opacity: 1;
+      animation: code-scan 2.2s linear infinite;
+    }
+
+    .added :global(.add-image:hover .ch-tag) {
+      opacity: 1;
+    }
+
+    .added :global(.add-image:hover .ch-text) {
+      animation: code-type 0.9s steps(13, end) 0.15s forwards;
+    }
+
+    .added :global(.add-image:hover .ch-caret) {
+      animation: code-blink 0.9s steps(1, end) infinite;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .added :global(.add-image:hover img),
+    .added :global(.add-image:hover .ch-scan),
+    .added :global(.add-image:hover .ch-caret) {
+      animation: none;
+    }
+
+    .added :global(.add-image:hover .ch-text) {
+      animation: none;
+      width: 13.6ch;
+    }
   }
 
   .added :global(.add-shape.shape-circle) {
