@@ -210,6 +210,25 @@
       "id": "x3vchq1bc"
     },
     {
+      "id": "xibl6siiw",
+      "x": 50,
+      "y": 84.8,
+      "size": 1,
+      "type": "shape",
+      "shape": "box",
+      "fill": "glass",
+      "radius": 0,
+      "free": true,
+      "frost": 10,
+      "tint": 20,
+      "glassFade": "top",
+      "sh": 223,
+      "sw": 1547,
+      "span": true,
+      "dock": "bottom",
+      "contain": true
+    },
+    {
       "id": "xh1jxbgk0",
       "x": 49.1,
       "y": 35,

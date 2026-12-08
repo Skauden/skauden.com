@@ -618,8 +618,6 @@ const addAttrs = (a: AddedItem) => {
         el.style.height = photo.offsetHeight + 'px';
       }
       hud.style.setProperty('--src', `url("${pic.currentSrc || pic.src}")`);
-      // The scan line gets the photo's edge fades too, so it never shows past the faded edges.
-      hud.style.setProperty('--fade', photo.style.getPropertyValue('--fade') || 'linear-gradient(#000, #000)');
       // Positions are fractions of the photo box (its own, unscaled pixels), measured from the
       // dark-mode circle behind the head. Fixed fractions keep everything in the same place in
       // light mode too, where that circle isn't shown.
@@ -2127,22 +2125,6 @@ const addAttrs = (a: AddedItem) => {
     100% { translate: 0 0; }
   }
 
-  /* ---------- photo: soft right and bottom edges ----------
-     Replaces the frosted strip that ran along the bottom of the page (it blurred everything
-     behind it). Only the photo itself fades now: a wide oval fade, centred on the face, dissolves
-     the shoulder on the right and the bottom of the shirt into the background, so the photo's
-     straight right edge never shows. Wide screens only; phones keep their own fades. */
-  .added {
-    --corner-fade: radial-gradient(ellipse 66% 78% at 44% 30%, #000 0%, #000 58%, rgba(0, 0, 0, 0.75) 72%, rgba(0, 0, 0, 0.35) 86%, transparent 100%);
-  }
-
-  @media (min-width: 1024px) {
-    .added :global(.add-image img) {
-      -webkit-mask-image: var(--corner-fade);
-      mask-image: var(--corner-fade);
-    }
-  }
-
   /* ---------- hover: photo ----------
      Developer style: a short RGB-split glitch on the portrait, code brackets framing the circle,
      a scan line clipped to the portrait's outline, and a small terminal that types a few lines.
@@ -2207,10 +2189,8 @@ const addAttrs = (a: AddedItem) => {
     background:
       linear-gradient(to bottom, transparent 0 46%, color-mix(in srgb, var(--text, #fff) 32%, transparent) 50%, transparent 54% 100%) 0 0 / 100% 200% no-repeat,
       repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.07) 0 1px, transparent 1px 4px);
-    -webkit-mask: var(--src) center / 100% 100% no-repeat, var(--fade), var(--corner-fade);
-    mask: var(--src) center / 100% 100% no-repeat, var(--fade), var(--corner-fade);
-    -webkit-mask-composite: source-in;
-    mask-composite: intersect;
+    -webkit-mask: var(--src) center / 100% 100% no-repeat;
+    mask: var(--src) center / 100% 100% no-repeat;
     mix-blend-mode: screen;
     transition: opacity 0.3s ease;
   }
