@@ -1,6 +1,6 @@
 ---
 // Custom right-click menu for the whole site, styled as a small terminal window (dark in both
-// light and dark mode, like a real terminal). Each item is a command line.
+// light and dark mode, like a real terminal). Each item is a command line (no prompt sign).
 // The browser's own menu still opens with Shift + right-click, in text fields, and on touch screens
 // (long-press keeps selecting text there).
 import home from '../data/home.json';
@@ -20,24 +20,24 @@ const github = 'https://github.com/Skauden';
   </div>
 
   <div class="cm-group" data-when="selection">
-    <button type="button" role="menuitem" data-act="copy"><i>$</i><span>copy <em>--selection</em></span><kbd>^C</kbd></button>
+    <button type="button" role="menuitem" data-act="copy"><span>copy <em>--selection</em></span><kbd>^C</kbd></button>
   </div>
 
   <div class="cm-group" data-when="link">
-    <button type="button" role="menuitem" data-act="open-tab"><i>$</i><span>open link <em>--new-tab</em></span></button>
-    <button type="button" role="menuitem" data-act="copy-link"><i>$</i><span>copy link</span></button>
+    <button type="button" role="menuitem" data-act="open-tab"><span>open link <em>--new-tab</em></span></button>
+    <button type="button" role="menuitem" data-act="copy-link"><span>copy link</span></button>
   </div>
 
   <div class="cm-group">
-    <button type="button" role="menuitem" data-act="copy-page"><i>$</i><span>copy url <em>--page</em></span></button>
-    <button type="button" role="menuitem" data-act="copy-email" data-email={email}><i>$</i><span>copy email</span></button>
-    <button type="button" role="menuitem" data-act="theme"><i>$</i><span>theme <em data-theme-label>--light</em></span></button>
-    <button type="button" role="menuitem" data-act="top" data-when="scrolled"><i>$</i><span>scroll <em>--top</em></span></button>
+    <button type="button" role="menuitem" data-act="copy-page"><span>copy url <em>--page</em></span></button>
+    <button type="button" role="menuitem" data-act="copy-email" data-email={email}><span>copy email</span></button>
+    <button type="button" role="menuitem" data-act="theme"><span>theme <em data-theme-label>--light</em></span></button>
+    <button type="button" role="menuitem" data-act="top" data-when="scrolled"><span>scroll <em>--top</em></span></button>
   </div>
 
   <div class="cm-group">
-    <a role="menuitem" href={github} target="_blank" rel="noopener"><i>$</i><span>open github</span><kbd>&nearr;</kbd></a>
-    <a role="menuitem" href={`mailto:${email}`}><i>$</i><span>contact <em>--email</em></span></a>
+    <a role="menuitem" href={github} target="_blank" rel="noopener"><span>open github</span><kbd>&nearr;</kbd></a>
+    <a role="menuitem" href={`mailto:${email}`}><span>contact <em>--email</em></span></a>
   </div>
 
   <p class="cm-foot"># Shift + right-click to open browser menu</p>
@@ -204,7 +204,6 @@ const github = 'https://github.com/Skauden';
     --t-text: #e4e4e7;
     --t-dim: #71717a;
     --t-line: #232327;
-    --t-prompt: #4ade80;
     position: fixed;
     z-index: 2147483000;
     width: 280px;
@@ -305,11 +304,6 @@ const github = 'https://github.com/Skauden';
     border: 1px solid var(--t-line);
     color: var(--t-dim);
     font-size: 11.5px;
-  }
-
-  .cm i {
-    font-style: normal;
-    color: var(--t-prompt);
   }
 
   .cm span {
