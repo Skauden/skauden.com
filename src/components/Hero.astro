@@ -91,6 +91,8 @@ const added = settings.added ?? [];
 // Stacking: z-index from the layer order (1 = bottom).
 const order = layerOrder(settings.order, added.map((a) => a.id));
 const z = (id: string) => order.indexOf(id) + 1;
+// Level of the frosted strip (the glass box item), for the background art drawn in front of it.
+const stripZ = z(added.find((a) => a.type === 'shape' && a.fill === 'glass')?.id ?? '') || 1;
 
 const vars = [
   `--photo-x: ${p.x}%`,
@@ -392,23 +394,11 @@ const addAttrs = (a: AddedItem) => {
         <circle cx="330" cy="90" r="4" class="dot" />
         <circle cx="120" cy="390" r="3" class="dot" />
       </g>
-      <path class="ln wave" d="M-20 640 C 180 590, 330 700, 520 650 S 860 560, 1040 630 S 1380 700, 1580 610" />
-      <path class="ln wave faint w2" d="M-20 668 C 200 625, 350 720, 540 676 S 880 600, 1060 660 S 1390 720, 1580 640" />
-    </svg>
-    {/* Bottom-right orbit rings: their own layer, not faded out like the rest. */}
-    <svg class="deco-layer deco-far deco-corner" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
-      <g class="deco-spin rev" style="transform-origin: 1490px 700px">
-        <circle cx="1490" cy="700" r="170" class="ln faint" />
-        <circle cx="1490" cy="700" r="250" class="ln dash" />
-        <circle cx="1240" cy="700" r="3.5" class="dot" />
-      </g>
     </svg>
     <svg class="deco-layer deco-near" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
       <g class="fl f1"><path class="ln" d="M560 150 h16 M568 142 v16" /></g>
       <g class="fl f2"><rect x="780" y="40" width="14" height="14" rx="3" class="ln" transform="rotate(20 787 47)" /></g>
       <g class="fl f3"><circle cx="455" cy="300" r="7" class="ln" /></g>
-      <g class="fl f4"><path class="ln" d="M380 520 h12 M386 514 v12" /></g>
-      <g class="fl f5"><circle cx="300" cy="610" r="2.5" class="dot" /></g>
       <g class="fl f6"><circle cx="230" cy="140" r="6" class="ln" /></g>
       <g class="fl f7"><path class="ln" d="M64 330 h14 M71 323 v14" /></g>
       <g class="fl f8"><circle cx="905" cy="430" r="2.5" class="dot" /></g>
@@ -531,6 +521,28 @@ const addAttrs = (a: AddedItem) => {
     }
   </div>
 
+  {/* Background art along the bottom (waves, bottom-right orbit rings, two small shapes): same
+      look as the rest, but drawn in front of the frosted strip (same level, later in the page),
+      so the strip doesn't blur them. Everything else stays in front of it. */}
+  <div class="deco deco-front" aria-hidden="true" data-deco style={`z-index: ${stripZ}`}>
+    <svg class="deco-layer deco-far" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
+      <path class="ln wave" d="M-20 640 C 180 590, 330 700, 520 650 S 860 560, 1040 630 S 1380 700, 1580 610" />
+      <path class="ln wave faint w2" d="M-20 668 C 200 625, 350 720, 540 676 S 880 600, 1060 660 S 1390 720, 1580 640" />
+    </svg>
+    {/* Bottom-right orbit rings: their own layer, not faded out like the rest. */}
+    <svg class="deco-layer deco-far deco-corner" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
+      <g class="deco-spin rev" style="transform-origin: 1490px 700px">
+        <circle cx="1490" cy="700" r="170" class="ln faint" />
+        <circle cx="1490" cy="700" r="250" class="ln dash" />
+        <circle cx="1240" cy="700" r="3.5" class="dot" />
+      </g>
+    </svg>
+    <svg class="deco-layer deco-near" viewBox="0 0 1544 735" preserveAspectRatio="xMidYMid slice">
+      <g class="fl f4"><path class="ln" d="M380 520 h12 M386 514 v12" /></g>
+      <g class="fl f5"><circle cx="300" cy="610" r="2.5" class="dot" /></g>
+    </svg>
+  </div>
+
   {/* Footer line at the bottom centre, like Scanimation's About page: name and year, then the email. */}
   {
     footer && (
@@ -568,8 +580,8 @@ const addAttrs = (a: AddedItem) => {
   runExtras();
   runBackgrounds();
   // Background art follows the mouse a little (desktop only, not with reduced motion).
-  const deco = document.querySelector<HTMLElement>('[data-deco]');
-  if (deco && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+  const decos = [...document.querySelectorAll<HTMLElement>('[data-deco]')];
+  if (decos.length && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
     let raf = 0;
     let px = 0;
     let py = 0;
@@ -579,8 +591,10 @@ const addAttrs = (a: AddedItem) => {
       if (!raf)
         raf = requestAnimationFrame(() => {
           raf = 0;
-          deco.style.setProperty('--px', px.toFixed(3));
-          deco.style.setProperty('--py', py.toFixed(3));
+          for (const deco of decos) {
+            deco.style.setProperty('--px', px.toFixed(3));
+            deco.style.setProperty('--py', py.toFixed(3));
+          }
         });
     }, { passive: true });
   }
