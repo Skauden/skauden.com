@@ -71,9 +71,9 @@
     },
     {
       "id": "xur2o1hs9",
-      "x": 80.8,
+      "x": 80.3,
       "y": 50,
-      "size": 0.99,
+      "size": 1.04,
       "type": "feed",
       "text": "",
       "cards": [
@@ -156,10 +156,10 @@
         }
       ],
       "noHint": true,
-      "fh": 640,
+      "fh": 650,
       "contain": true,
       "shown": 5,
-      "fw": 412,
+      "fw": 480,
       "focus": 1.12,
       "edge": 0.52
     },
