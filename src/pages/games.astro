@@ -1,0 +1,552 @@
+---
+import { Image, getImage } from 'astro:assets';
+import Layout from '../layouts/Layout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import settings from '../data/home.json';
+import { BG_CSS, bgAttrs } from '../lib/backgrounds';
+
+import simIcon from '../assets/games/simulator/icon.webp';
+import sim1 from '../assets/games/simulator/1.webp';
+import sim2 from '../assets/games/simulator/2.webp';
+import sim3 from '../assets/games/simulator/3.webp';
+import sim4 from '../assets/games/simulator/4.webp';
+import fightIcon from '../assets/games/fighting/icon.webp';
+import fight1 from '../assets/games/fighting/1.webp';
+import fight2 from '../assets/games/fighting/2.webp';
+import fight3 from '../assets/games/fighting/3.webp';
+
+// The games on this page, top to bottom. Screenshots: the first one is the big picture.
+const games = [
+  {
+    id: 'sheru-bhai-simulator',
+    title: 'Sheru Bhai Simulator',
+    subtitle: 'The White Lion',
+    genre: 'Open-world life simulator',
+    icon: simIcon,
+    text: 'Live the royal life as Sheru Bhai, the white lion trillionaire of a Dubai-style island city. Bid on luxury cars, ride out with your security convoy, take on high-stakes missions and protect your family and your golden mansion.',
+    features: [
+      'Open world with story missions and free roam',
+      'Luxury car auctions: bid and build your collection',
+      'Drive with your royal security convoy',
+      'Missions against the Cobra gang',
+      'Fully offline, no sign-up',
+    ],
+    meta: ['Android', 'Unity', 'C#', 'Shaders'],
+    shots: [
+      { src: sim1, alt: 'Sheru Bhai in front of his golden mansion with his bodyguards' },
+      { src: sim2, alt: 'Luxury car auction with Sheru Bhai bidding' },
+      { src: sim3, alt: 'Mission: taking down the Cobra gang' },
+      { src: sim4, alt: 'Driving a golden car with the security convoy' },
+    ],
+  },
+  {
+    id: 'sheru-bhai-fighting',
+    title: 'Sheru Bhai Fighting',
+    subtitle: 'Street boxing',
+    genre: '1v1 3D fighting game',
+    icon: fightIcon,
+    text: 'Offline 1v1 street boxing. Sheru Bhai fights his way up the city’s underground fight club, one fighter at a time, all the way to its owner: Cobra.',
+    features: [
+      'Story mode: Panther, Camel, Tiger, Buffalo, Dragon, then Cobra',
+      'Quick Fight, Training and a Practice Lesson',
+      'Modern touch controls you can move and resize',
+      'Every fighter has their own special move',
+      'Fully offline, play against the computer',
+    ],
+    meta: ['Android', 'Unity', 'C#'],
+    shots: [
+      { src: fight1, alt: 'Sheru Bhai boxing Panther in the ring' },
+      { src: fight2, alt: 'Sheru Bhai against Dragon' },
+      { src: fight3, alt: 'Sheru Bhai landing a punch on Cobra' },
+    ],
+  },
+];
+
+// Full-size copies for the picture viewer (opened by clicking a screenshot).
+const full = Object.fromEntries(
+  await Promise.all(
+    games.flatMap((g) => g.shots).map(async (s) => [s.src.src, (await getImage({ src: s.src, width: 1600, format: 'webp', quality: 85 })).src] as const),
+  ),
+);
+---
+
+<Layout title="Games — Skauden" description="Sheru Bhai Simulator and Sheru Bhai Fighting: Android games by Skauden.">
+  <div class="site-bg" aria-hidden="true" data-site-bg {...bgAttrs(settings.bg as any)}></div>
+  <Fragment set:html={`<style>${BG_CSS}</style>`} />
+
+  <SiteHeader current="/games" />
+
+  <main>
+    <section class="intro">
+      <p class="eyebrow">Games</p>
+      <h1>Games by Skauden</h1>
+      <p class="lead">Mobile games starring Sheru Bhai, the white lion. Made with Unity for Android phones.</p>
+      <nav class="jump" aria-label="Games on this page">
+        {
+          games.map((g) => (
+            <a href={`#${g.id}`}>
+              <Image src={g.icon} alt="" width={64} height={64} />
+              <span>{g.title}</span>
+            </a>
+          ))
+        }
+      </nav>
+    </section>
+
+    {
+      games.map((g, n) => (
+        <article class="game" id={g.id} data-flip={n % 2 === 1 ? '' : undefined}>
+          <div class="info">
+            <div class="head">
+              <Image class="icon" src={g.icon} alt={`${g.title} app icon`} width={112} height={112} densities={[1, 2]} />
+              <div>
+                <p class="genre">{g.genre}</p>
+                <h2>{g.title}</h2>
+                <p class="subtitle">{g.subtitle}</p>
+              </div>
+            </div>
+            <p class="text">{g.text}</p>
+            <ul class="features">
+              {g.features.map((f) => <li>{f}</li>)}
+            </ul>
+            <ul class="meta" aria-label="Platform and tools">
+              {g.meta.map((m) => <li>{m}</li>)}
+            </ul>
+          </div>
+
+          <div class="shots" data-shots>
+            <button class="main" type="button" data-open aria-label="View the screenshot full size">
+              {g.shots.map((s, i) => (
+                <Image
+                  src={s.src}
+                  alt={s.alt}
+                  widths={[640, 960, 1280, 1672]}
+                  sizes="(max-width: 1023px) 100vw, 720px"
+                  data-full={full[s.src.src]}
+                  hidden={i > 0}
+                  loading={n === 0 && i === 0 ? 'eager' : 'lazy'}
+                />
+              ))}
+            </button>
+            <div class="thumbs" role="group" aria-label={`${g.title} screenshots`}>
+              {g.shots.map((s, i) => (
+                <button type="button" data-thumb={i} aria-label={`Screenshot ${i + 1}: ${s.alt}`} aria-pressed={i === 0 ? 'true' : 'false'}>
+                  <Image src={s.src} alt="" width={240} />
+                </button>
+              ))}
+            </div>
+          </div>
+        </article>
+      ))
+    }
+  </main>
+
+  <dialog class="viewer" aria-label="Screenshot">
+    <img alt="" />
+    <button type="button" class="close" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+  </dialog>
+
+  <footer class="foot">
+    <span>{settings.footer?.text ?? '© Skauden'}</span>
+    {settings.footer?.email && <a href={`mailto:${settings.footer.email}`}>{settings.footer.email}</a>}
+  </footer>
+</Layout>
+
+<script>
+  import { runBackgrounds } from '../lib/backgrounds';
+  runBackgrounds();
+
+  // Screenshots: a small picture swaps the big one; the big one opens full size.
+  const viewer = document.querySelector<HTMLDialogElement>('.viewer')!;
+  const viewerImg = viewer.querySelector('img')!;
+  document.querySelectorAll<HTMLElement>('[data-shots]').forEach((box) => {
+    const big = [...box.querySelectorAll<HTMLImageElement>('.main img')];
+    const thumbs = [...box.querySelectorAll<HTMLButtonElement>('[data-thumb]')];
+    thumbs.forEach((t, i) =>
+      t.addEventListener('click', () => {
+        big.forEach((b, j) => (b.hidden = j !== i));
+        thumbs.forEach((o, j) => o.setAttribute('aria-pressed', String(j === i)));
+      }),
+    );
+    box.querySelector('[data-open]')?.addEventListener('click', () => {
+      const shown = big.find((b) => !b.hidden) ?? big[0];
+      viewerImg.src = shown.dataset.full ?? shown.currentSrc;
+      viewerImg.alt = shown.alt;
+      viewer.showModal();
+    });
+  });
+  viewer.querySelector('.close')?.addEventListener('click', () => viewer.close());
+  // A click on the dark area round the picture closes it too.
+  viewer.addEventListener('click', (e) => {
+    if (e.target === viewer) viewer.close();
+  });
+</script>
+
+<style>
+  .site-bg {
+    position: fixed;
+  }
+
+  main {
+    width: min(1180px, 100% - 2 * clamp(20px, 4vw, 56px));
+    margin: 0 auto;
+    padding-bottom: 40px;
+  }
+
+  /* ---------- intro ---------- */
+  .intro {
+    padding: clamp(48px, 9vh, 96px) 0 clamp(36px, 6vh, 64px);
+    text-align: center;
+  }
+
+  .eyebrow {
+    margin: 0 0 14px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(40px, 6vw, 68px);
+    font-weight: 650;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .lead {
+    max-width: 520px;
+    margin: 18px auto 0;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 32px;
+  }
+
+  .jump a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 16px 6px 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+
+  .jump a:hover {
+    border-color: var(--text);
+  }
+
+  .jump img {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+
+  /* ---------- one game ---------- */
+  .game {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(32px, 5vw, 64px);
+    align-items: center;
+    padding: clamp(40px, 7vh, 72px) 0;
+    border-top: 1px solid var(--border);
+    scroll-margin-top: 72px;
+  }
+
+  /* Every other game has its pictures on the left. */
+  .game[data-flip] .info {
+    order: 2;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .icon {
+    width: 84px;
+    height: 84px;
+    flex: none;
+    border-radius: 20px;
+    box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.6);
+  }
+
+  .genre {
+    margin: 0 0 4px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: clamp(26px, 2.6vw, 34px);
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .text {
+    margin: 24px 0 0;
+    font-size: 16px;
+    line-height: 1.65;
+    color: color-mix(in srgb, var(--text) 82%, var(--muted));
+  }
+
+  .features {
+    display: grid;
+    gap: 10px;
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .features li {
+    position: relative;
+    padding-left: 26px;
+  }
+
+  /* A small tick in front of each feature. */
+  .features li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 0.3em;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) 18%, transparent)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b8cff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E")
+      center / 10px no-repeat;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 26px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .meta li {
+    padding: 5px 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
+  }
+
+  .meta li:first-child {
+    color: var(--text);
+  }
+
+  /* ---------- screenshots ---------- */
+  .shots {
+    display: grid;
+    gap: 12px;
+  }
+
+  .main {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--elevated);
+    box-shadow: var(--shadow);
+    cursor: zoom-in;
+    aspect-ratio: 1672 / 941;
+  }
+
+  .main img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .main img[hidden] {
+    display: none;
+  }
+
+  .thumbs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .thumbs button {
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--elevated);
+    cursor: pointer;
+    opacity: 0.55;
+    aspect-ratio: 1672 / 941;
+    transition: opacity 0.2s, border-color 0.2s;
+  }
+
+  .thumbs button:hover {
+    opacity: 0.85;
+  }
+
+  .thumbs button[aria-pressed='true'] {
+    opacity: 1;
+    border-color: var(--text);
+  }
+
+  .thumbs img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* ---------- full-size picture viewer ---------- */
+  .viewer {
+    width: min(1600px, 94vw);
+    max-width: none;
+    max-height: 94dvh;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .viewer::backdrop {
+    background: rgba(0, 0, 0, 0.82);
+    backdrop-filter: blur(4px);
+  }
+
+  .viewer img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 94dvh;
+    object-fit: contain;
+  }
+
+  .close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+  }
+
+  .close svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  /* ---------- footer ---------- */
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 20px;
+    width: min(1180px, 100% - 2 * clamp(20px, 4vw, 56px));
+    margin: 0 auto;
+    padding: 24px 0 32px;
+    border-top: 1px solid var(--border);
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .foot a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .foot a:hover {
+    color: var(--text);
+  }
+
+  /* ---------- phones and small tablets: one column ---------- */
+  @media (max-width: 1023px) {
+    .intro {
+      padding: 40px 0 32px;
+    }
+
+    .lead {
+      font-size: 16px;
+    }
+
+    .game {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+      padding: 40px 0;
+    }
+
+    /* Pictures first, then the text, for every game. */
+    .game .shots {
+      order: -1;
+    }
+
+    .game[data-flip] .info {
+      order: 0;
+    }
+
+    .icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+    }
+
+    .thumbs {
+      gap: 8px;
+    }
+
+    .main,
+    .thumbs button,
+    .jump a {
+      transition: none;
+    }
+  }
+</style>

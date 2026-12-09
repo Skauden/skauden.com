@@ -1,0 +1,413 @@
+---
+// The home page's menu bar (from src/data/home.json) for the other pages, so every page shows the
+// same header: logo, links, light / dark switch, and on phones the three-line menu button.
+// Styles are a copy of the header rules in Hero.astro (desktop + the phone rules under 1024px).
+import settings from '../data/home.json';
+import { headerHtml, type HeaderData } from '../lib/icons';
+import { modeHtml } from '../lib/extras';
+
+interface Props {
+  /** The link of the page being shown, e.g. "/games": it is marked as the current page. */
+  current?: string;
+}
+
+const { current } = Astro.props;
+
+type HeaderItem = HeaderData & { type: string; hide?: boolean; variant?: string; modeBtn?: boolean; modeStyle?: 'icon' | 'switch' | 'label'; linkColor?: string; linkWeight?: string };
+const h = (settings.added as any[]).find((a) => a.type === 'header' && !a.hide) as HeaderItem | undefined;
+
+const burger =
+  '<button class="hdr-burger" type="button" aria-label="Open menu" aria-expanded="false">' +
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="b1" d="M4 7h16"/><path class="b2" d="M4 12h16"/><path class="b3" d="M4 17h16"/></svg>' +
+  '</button>';
+const menuMode = h?.modeBtn
+  ? `<div class="hdr-menu-mode"><span>Dark mode</span><span class="hdr-mode md-${h.modeStyle ?? 'icon'}">${modeHtml(h)}</span></div>`
+  : '';
+
+let html = h ? burger + headerHtml(h).replace('</nav>', `${menuMode}</nav>`) : '';
+// The logo goes back to the homepage.
+html = html.replace(/<span class="hdr-logo"([^>]*)>(.*?)<\/span>/, '<a class="hdr-logo" href="/"$1>$2</a>');
+if (current) html = html.replace(`class="hdr-link" href="${current}"`, `class="hdr-link" href="${current}" aria-current="page"`);
+
+const style = [h?.fontSize ? `--hfs: ${h.fontSize}px` : '', h?.linkColor ? `--hl-c: ${h.linkColor}` : '', h?.linkWeight ? `--hl-w: ${h.linkWeight}` : '']
+  .filter(Boolean)
+  .join('; ');
+---
+
+{h && <header class={`site-hdr hdr-${h.variant ?? 'bar'}`} data-align={h.align ?? 'right'} style={style} set:html={html} />}
+
+<script>
+  import { runExtras } from '../lib/extras';
+  // The light / dark switch.
+  runExtras();
+  const hdr = document.querySelector<HTMLElement>('.site-hdr');
+  const burger = hdr?.querySelector<HTMLButtonElement>('.hdr-burger');
+  if (hdr) {
+    // A solid bar once the page scrolls under the header.
+    const onScroll = () => hdr.classList.toggle('is-stuck', scrollY > 4);
+    onScroll();
+    addEventListener('scroll', onScroll, { passive: true });
+  }
+  // Phone menu: the three-line button opens and closes the menu links.
+  if (hdr && burger) {
+    const setOpen = (open: boolean) => {
+      hdr.classList.toggle('is-open', open);
+      burger.setAttribute('aria-expanded', String(open));
+      burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    };
+    burger.addEventListener('click', () => setOpen(!hdr.classList.contains('is-open')));
+    document.addEventListener('click', (e) => {
+      const t = e.target as Element;
+      if (!hdr.contains(t) || t.closest('.hdr-links a')) setOpen(false);
+    });
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    });
+    matchMedia('(min-width: 1024px)').addEventListener('change', () => setOpen(false));
+  }
+</script>
+
+<style>
+  .site-hdr {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    height: 64px;
+    padding: 0 clamp(18px, 4vw, 56px);
+    font-size: var(--hfs, 14px);
+    color: var(--text);
+    background: var(--c, color-mix(in srgb, var(--surface) 85%, transparent));
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    transition: background-color 0.2s, border-color 0.2s;
+  }
+
+  .site-hdr.hdr-clear {
+    background: transparent;
+    border-color: transparent;
+    backdrop-filter: none;
+  }
+
+  .site-hdr.hdr-clear.is-stuck {
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    border-color: var(--border);
+    backdrop-filter: blur(12px);
+  }
+
+  .site-hdr :global(.hdr-logo) {
+    font-size: 1.15em;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .site-hdr :global(.hdr-links) {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 22px;
+  }
+
+  .site-hdr[data-align='left'] :global(.hdr-links) {
+    justify-content: flex-start;
+  }
+
+  .site-hdr[data-align='center'] :global(.hdr-links) {
+    justify-content: center;
+  }
+
+  .site-hdr :global(.hdr-links a) {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    color: var(--hl-c, var(--muted));
+    font-weight: var(--hl-w, inherit);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s, opacity 0.2s;
+  }
+
+  .site-hdr :global(.hdr-links a:hover) {
+    color: var(--text);
+  }
+
+  .site-hdr[style*='--hl-c'] :global(.hdr-links a:hover) {
+    color: var(--hl-c);
+    opacity: 0.72;
+  }
+
+  /* The page being shown: a thin line under its link. */
+  .site-hdr :global(.hdr-links a[aria-current='page']::after) {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -6px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  .site-hdr :global(.h-ico) {
+    width: 1.15em;
+    height: 1.15em;
+    flex: none;
+  }
+
+  .site-hdr :global(.hdr-btns) {
+    display: flex;
+    gap: 0.6em;
+  }
+
+  .site-hdr :global(.hdr-btns:empty),
+  .site-hdr :global(.hdr-logo[hidden]),
+  .site-hdr :global(.hdr-burger),
+  .site-hdr :global(.hdr-menu-mode) {
+    display: none;
+  }
+
+  .site-hdr :global(.hdr-cta) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    height: 2.5em;
+    padding: 0 1.1em;
+    border: 1px solid var(--primary-bg);
+    border-radius: var(--btn-radius, 999px);
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--primary-ink);
+    background: var(--primary-bg);
+  }
+
+  .site-hdr :global(.hdr-cta.outline) {
+    color: var(--text);
+    border-color: var(--border-strong);
+    background: transparent;
+  }
+
+  /* ---------- light / dark switch (same as the home page) ---------- */
+  .site-hdr :global(.hdr-mode) {
+    --md: 2.3em;
+    display: flex;
+    align-items: center;
+    color: var(--text);
+  }
+
+  .site-hdr :global(.md-btn) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55em;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    font-size: 1em;
+    font-weight: 500;
+    color: inherit;
+    background: none;
+    cursor: pointer;
+  }
+
+  .site-hdr :global(.md-ico) {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--md);
+    height: var(--md);
+    flex: none;
+    border-radius: 50%;
+  }
+
+  .site-hdr :global(.md-ico svg) {
+    position: absolute;
+    width: 46%;
+    height: 46%;
+    transition: opacity 0.3s, rotate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), scale 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .site-hdr :global(.md-moon) {
+    opacity: calc(1 - var(--is-light, 0));
+    rotate: calc(var(--is-light, 0) * 90deg);
+    scale: calc(1 - var(--is-light, 0) * 0.5);
+  }
+
+  .site-hdr :global(.md-sun) {
+    opacity: var(--is-light, 0);
+    rotate: calc((1 - var(--is-light, 0)) * -90deg);
+    scale: calc(0.5 + var(--is-light, 0) * 0.5);
+  }
+
+  .site-hdr :global(.md-icon .md-ico),
+  .site-hdr :global(.md-label .md-ico) {
+    border: 1px solid var(--border-strong);
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+  }
+
+  .site-hdr :global(.md-say) {
+    display: grid;
+  }
+
+  .site-hdr :global(.md-say > span) {
+    grid-area: 1 / 1;
+    transition: opacity 0.25s;
+  }
+
+  .site-hdr :global(.md-say-d) {
+    opacity: calc(1 - var(--is-light, 0));
+  }
+
+  .site-hdr :global(.md-say-l) {
+    opacity: var(--is-light, 0);
+  }
+
+  .site-hdr :global(.md-track) {
+    position: relative;
+    display: block;
+    width: calc(var(--md) * 1.8);
+    height: var(--md);
+    padding: calc(var(--md) * 0.1);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--elevated);
+  }
+
+  .site-hdr :global(.md-knob) {
+    display: block;
+    width: calc(var(--md) * 0.8 - 2px);
+    height: calc(var(--md) * 0.8 - 2px);
+    border-radius: 50%;
+    color: var(--bg);
+    background: var(--text);
+    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.35);
+    translate: calc(var(--is-light, 0) * var(--md) * 0.8);
+    transition: translate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .site-hdr :global(.md-knob .md-ico) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .site-hdr :global(.md-knob .md-ico svg) {
+    width: 58%;
+    height: 58%;
+  }
+
+  /* ---------- phones and small tablets: logo left, menu button right ---------- */
+  @media (max-width: 1023px) {
+    .site-hdr {
+      gap: 10px 16px;
+      height: auto;
+      padding: 12px 20px;
+      font-size: 14px;
+    }
+
+    .site-hdr :global(.hdr-btns .hdr-mode) {
+      display: none;
+    }
+
+    .site-hdr :global(.hdr-burger) {
+      order: 9;
+      margin-left: auto;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      color: var(--text);
+      background: color-mix(in srgb, var(--surface) 70%, transparent);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .site-hdr :global(.hdr-burger svg) {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+    }
+
+    .site-hdr :global(.hdr-burger path) {
+      transform-box: view-box;
+      transform-origin: 12px 12px;
+      transition: transform 0.22s ease, opacity 0.15s ease;
+    }
+
+    .site-hdr.is-open :global(.hdr-burger .b1) {
+      transform: rotate(45deg) translateY(5px);
+    }
+
+    .site-hdr.is-open :global(.hdr-burger .b2) {
+      opacity: 0;
+    }
+
+    .site-hdr.is-open :global(.hdr-burger .b3) {
+      transform: rotate(-45deg) translateY(-5px);
+    }
+
+    .site-hdr :global(.hdr-links) {
+      position: absolute;
+      top: 100%;
+      left: 12px;
+      right: 12px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2px;
+      padding: 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      visibility: hidden;
+      opacity: 0;
+      translate: 0 -6px;
+      transition: opacity 0.18s ease, translate 0.18s ease, visibility 0s 0.18s;
+    }
+
+    .site-hdr.is-open :global(.hdr-links) {
+      visibility: visible;
+      opacity: 1;
+      translate: 0 0;
+      transition: opacity 0.18s ease, translate 0.18s ease;
+    }
+
+    .site-hdr :global(.hdr-links a) {
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+
+    .site-hdr :global(.hdr-links a[aria-current='page']) {
+      background: var(--elevated);
+    }
+
+    .site-hdr :global(.hdr-links a[aria-current='page']::after) {
+      display: none;
+    }
+
+    .site-hdr :global(.hdr-menu-mode) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+      margin-top: 6px;
+      padding: 6px 14px 0;
+      border-top: 1px solid var(--border);
+      font-size: 16px;
+      color: var(--hl-c, var(--muted));
+    }
+  }
+</style>

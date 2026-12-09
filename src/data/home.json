@@ -17,7 +17,8 @@
           "href": "/"
         },
         {
-          "label": "Games"
+          "label": "Games",
+          "href": "/games"
         },
         {
           "label": "SaaS"
