@@ -303,7 +303,7 @@ const firstHeadingId = layout.headline?.hidden ? added.find((a) => a.type === 'h
 
 // ---- Phone layout (narrow screens, see the @media rule in the styles): the page becomes one
 // scrolling column. `--m` (the order number) says where each item goes in that column, top to bottom.
-const M_ORDER: Record<string, number> = { header: 0, badge: 10, heading: 20, text: 30, button: 40, image: 50, feed: 60, socials: 70 };
+const M_ORDER: Record<string, number> = { header: 0, badge: 10, heading: 20, text: 30, button: 40, feed: 60, socials: 70, image: 90 };
 const mOrder = (a: AddedItem) => {
   if (a.mOrder != null) return a.mOrder;
   const same = added.filter((b) => b.type === a.type).sort((p, q) => p.x - q.x);
@@ -339,6 +339,24 @@ const shapeBehind = (img: AddedItem) => {
       ].join('; '),
     }));
 };
+
+// Phones: the photo stands on the bottom of the page, so the column keeps room for it there.
+// This is the photo's height / width.
+const mPhoto = added.find((a) => a.type === 'image' && !a.hide && addedImages[a.id]);
+const mPhotoRatio = mPhoto ? (addedImages[mPhoto.id]!.height / addedImages[mPhoto.id]!.width).toFixed(4) : '0';
+
+// Phones: the light / dark switch sits inside the menu, as its last row.
+const menuModeRow = (a: AddedItem) =>
+  a.modeBtn
+    ? `<div class="hdr-menu-mode"><span>Dark mode</span><span class="hdr-mode md-${a.modeStyle ?? 'icon'}">${modeHtml(a)}</span></div>`
+    : '';
+const withMenuMode = (html: string, a: AddedItem) => html.replace('</nav>', `${menuModeRow(a)}</nav>`);
+
+// Phones: a menu button (three lines) in the header; the menu links open under it.
+const burgerHtml =
+  '<button class="hdr-burger" type="button" aria-label="Open menu" aria-expanded="false">' +
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="b1" d="M4 7h16"/><path class="b2" d="M4 12h16"/><path class="b3" d="M4 17h16"/></svg>' +
+  '</button>';
 
 const addAttrs = (a: AddedItem) => {
   const sh = a.type === 'shape' ? shapeStyle(a) : null;
@@ -484,7 +502,7 @@ const addAttrs = (a: AddedItem) => {
   </div>
 
   {/* Items added in the Builder, in layer order (later = on top). */}
-  <div class="added" data-added-layer>
+  <div class="added" data-added-layer style={`--m-photo-ratio: ${mPhotoRatio}`}>
     {
       added.map((a) => {
         // Drawn inside the header next to the logo; this copy shows only on phones, above the headline.
@@ -501,7 +519,7 @@ const addAttrs = (a: AddedItem) => {
         if (a.type === 'shape') return <div {...addAttrs(a)} aria-hidden="true" />;
         if (a.type === 'header')
           return (
-            <header {...addAttrs(a)} data-align={a.align ?? 'right'} set:html={withHeaderBadges(headerHtml(a))} />
+            <header {...addAttrs(a)} data-align={a.align ?? 'right'} set:html={burgerHtml + withMenuMode(withHeaderBadges(headerHtml(a)), a)} />
           );
         if (a.type === 'feed') return <section {...addAttrs(a)} aria-label={a.text || 'Cards'} set:html={feedHtml(a)} />;
         if (a.type === 'badge') return <div {...addAttrs(a)} set:html={badgeHtml(a)} />;
@@ -591,6 +609,28 @@ const addAttrs = (a: AddedItem) => {
   onOpeningEnd(() => setFeedsHoverOnly(true));
   runExtras();
   runBackgrounds();
+  // Phone menu: the three-line button in the header opens and closes the menu links.
+  {
+    const hdr = document.querySelector<HTMLElement>('.added .add-header');
+    const burger = hdr?.querySelector<HTMLButtonElement>('.hdr-burger');
+    if (hdr && burger) {
+      const setOpen = (open: boolean) => {
+        hdr.classList.toggle('is-open', open);
+        burger.setAttribute('aria-expanded', String(open));
+        burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      };
+      burger.addEventListener('click', () => setOpen(!hdr.classList.contains('is-open')));
+      // Closes on a tap outside, on a menu link, on Escape, and when the window becomes desktop-wide.
+      document.addEventListener('click', (e) => {
+        const t = e.target as Element;
+        if (!hdr.contains(t) || t.closest('.hdr-links a')) setOpen(false);
+      });
+      addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') setOpen(false);
+      });
+      matchMedia('(min-width: 1024px)').addEventListener('change', () => setOpen(false));
+    }
+  }
   // Ring layers turn around their ring's centre: find where that lands on screen
   // (the art is scaled to cover the page, like background-size: cover).
   const spins = [...document.querySelectorAll<SVGSVGElement>('[data-spin]')];
@@ -983,10 +1023,15 @@ const addAttrs = (a: AddedItem) => {
     }
   }
 
-  /* Phones: keep only the soft light and a few shapes, so the column stays calm. */
+  /* Phones: keep only a few shapes, so the column stays calm. The soft light is left out
+     (in one narrow column it showed as a glow down the left side). */
   @media (max-width: 1023px) {
     .deco-far {
       opacity: 0.6;
+    }
+
+    .deco-cloud {
+      display: none;
     }
   }
 
@@ -1733,6 +1778,13 @@ const addAttrs = (a: AddedItem) => {
   }
 
   .added :global(.hdr-logo[hidden]) {
+    display: none;
+  }
+
+  /* Menu button (three lines) and the light / dark row inside the menu: phones only, see the
+     phone rules at the end. */
+  .added :global(.hdr-burger),
+  .added :global(.hdr-menu-mode) {
     display: none;
   }
 
@@ -2511,9 +2563,12 @@ const addAttrs = (a: AddedItem) => {
       flex-wrap: wrap;
       align-items: center;
       gap: 14px 10px;
+      align-content: flex-start;
       max-width: 560px;
+      min-height: 100dvh;
       margin: 0 auto;
-      padding: 0 20px 28px;
+      /* Room for the photo, which stands on the bottom edge: its width x (height / width). */
+      padding: 0 20px calc(min(100vw - 40px, 440px) * var(--m-photo-ratio, 0) + 18px);
     }
 
     .added :global(.add) {
@@ -2534,40 +2589,119 @@ const addAttrs = (a: AddedItem) => {
       display: none;
     }
 
-    /* Header: logo and light / dark switch on top, the menu links in a row under them
-       (it scrolls sideways if the links don't fit). */
+    /* Header: the logo on the left, the menu button (three lines) on the right. The menu links
+       and the light / dark switch open in a panel under the header. */
     .added :global(.add-header) {
+      z-index: 100 !important;
       width: auto;
       margin: 0 -20px 6px;
       flex-basis: calc(100% + 40px);
       max-width: none;
       height: auto;
-      flex-wrap: wrap;
       gap: 10px 16px;
-      padding: 14px 20px 10px;
+      padding: 12px 20px 8px;
       font-size: 14px;
     }
 
-    .added :global(.add-header .hdr-logo) {
-      order: 1;
-    }
-
-    .added :global(.add-header .hdr-btns) {
-      order: 2;
-      margin-left: auto;
-    }
-
-    .added :global(.add-header .hdr-links) {
-      order: 3;
-      flex: 0 0 100%;
-      justify-content: flex-start;
-      gap: 20px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .added :global(.add-header .hdr-links::-webkit-scrollbar) {
+    /* The switch in the header bar is left out here: its copy is inside the menu. */
+    .added :global(.add-header .hdr-btns .hdr-mode) {
       display: none;
+    }
+
+    .added :global(.hdr-burger) {
+      order: 9;
+      margin-left: auto;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      color: var(--text);
+      background: color-mix(in srgb, var(--surface) 70%, transparent);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .added :global(.hdr-burger svg) {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+    }
+
+    /* The three lines turn into a cross while the menu is open. */
+    .added :global(.hdr-burger path) {
+      transform-box: view-box;
+      transform-origin: 12px 12px;
+      transition: transform 0.22s ease, opacity 0.15s ease;
+    }
+
+    .added :global(.add-header.is-open .hdr-burger .b1) {
+      transform: rotate(45deg) translateY(5px);
+    }
+
+    .added :global(.add-header.is-open .hdr-burger .b2) {
+      opacity: 0;
+    }
+
+    .added :global(.add-header.is-open .hdr-burger .b3) {
+      transform: rotate(-45deg) translateY(-5px);
+    }
+
+    /* The menu: a panel under the header, in the theme's colours (dark and light). */
+    .added :global(.add-header .hdr-links) {
+      position: absolute;
+      top: 100%;
+      left: 12px;
+      right: 12px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2px;
+      padding: 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      visibility: hidden;
+      opacity: 0;
+      translate: 0 -6px;
+      transition: opacity 0.18s ease, translate 0.18s ease, visibility 0s 0.18s;
+    }
+
+    .added :global(.add-header.is-open .hdr-links) {
+      visibility: visible;
+      opacity: 1;
+      translate: 0 0;
+      transition: opacity 0.18s ease, translate 0.18s ease;
+    }
+
+    .added :global(.add-header .hdr-links a) {
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+
+    .added :global(.add-header .hdr-links a:active) {
+      background: var(--elevated);
+      opacity: 1;
+    }
+
+    /* Last row of the menu: "Dark mode" and its switch. */
+    .added :global(.hdr-menu-mode) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+      margin-top: 6px;
+      padding: 6px 14px 0;
+      border-top: 1px solid var(--border);
+      font-size: 16px;
+      color: var(--hl-c, var(--muted));
     }
 
     .added :global(.add-header .hdr-badge) {
@@ -2598,10 +2732,16 @@ const addAttrs = (a: AddedItem) => {
       margin-top: 6px;
     }
 
-    /* Photo with its circle behind the head. */
+    /* Photo with its circle behind the head: it stands on the bottom of the page (the column
+       keeps room for it, see .added below), under everything else. */
     .added :global(.add-image) {
-      width: min(100%, 440px);
-      margin: 18px auto 0;
+      position: absolute;
+      left: 50% !important;
+      bottom: 0;
+      translate: -50% 0;
+      width: min(100% - 40px, 440px);
+      max-width: none;
+      margin: 0;
       isolation: isolate;
       mask-image: none !important;
     }
@@ -2629,30 +2769,25 @@ const addAttrs = (a: AddedItem) => {
       transition: opacity 0.35s ease;
     }
 
-    /* Scrolling cards: full width, a fixed height. They keep moving on their own; swiping over
-       them scrolls the page (not the cards), so nobody gets stuck. */
+    /* Scrolling cards: left out on phones. */
     .added :global(.add-feed) {
-      width: 100% !important;
-      height: 540px;
-      margin-top: 8px;
+      display: none;
     }
 
-    .added :global(.add-feed .feed-view) {
-      overflow-y: hidden;
-    }
-
+    /* Social links: on the bottom of the photo, just above the footer line. */
     .added :global(.add-socials) {
+      position: absolute;
+      z-index: 50 !important;
+      left: 50% !important;
+      bottom: 40px;
+      translate: -50% 0;
+      flex: none;
       justify-content: center;
-      margin-top: 8px;
     }
 
+    /* Footer line: on the faded bottom of the photo, as on desktop. */
     .site-foot {
-      position: static;
-      translate: none;
       justify-content: center;
-      flex-wrap: wrap;
-      gap: 6px 12px;
-      padding: 0 20px 24px;
     }
   }
 </style>
