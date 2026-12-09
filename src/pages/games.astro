@@ -102,7 +102,7 @@ const full = Object.fromEntries(
 
     {
       games.map((g, n) => (
-        <article class="game" id={g.id} data-flip={n % 2 === 1 ? '' : undefined}>
+        <article class="game" id={g.id}>
           <div class="info">
             <div class="head">
               <Image class="icon" src={g.icon} alt={`${g.title} app icon`} width={112} height={112} densities={[1, 2]} />
@@ -285,11 +285,6 @@ const full = Object.fromEntries(
     padding: clamp(40px, 7vh, 72px) 0;
     border-top: 1px solid var(--border);
     scroll-margin-top: 72px;
-  }
-
-  /* Every other game has its pictures on the left. */
-  .game[data-flip] .info {
-    order: 2;
   }
 
   .head {
@@ -612,10 +607,6 @@ const full = Object.fromEntries(
     /* Pictures first, then the text, for every game. */
     .game .shots {
       order: -1;
-    }
-
-    .game[data-flip] .info {
-      order: 0;
     }
 
     .icon {
