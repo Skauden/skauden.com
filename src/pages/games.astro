@@ -14,12 +14,20 @@ import fightIcon from '../assets/games/fighting/icon.webp';
 import fight1 from '../assets/games/fighting/1.webp';
 import fight2 from '../assets/games/fighting/2.webp';
 import fight3 from '../assets/games/fighting/3.webp';
+import aloneIcon from '../assets/games/you-alone/icon.webp';
+import alone1 from '../assets/games/you-alone/1.webp';
 
 // The games' WhatsApp channel (the same one for both games).
 const WHATSAPP = 'https://whatsapp.com/channel/0029Vb9Z6ObFSAtCOmPzcy1O';
 
 // The games on this page, top to bottom. Screenshots: the first one is the big picture.
-const games = [
+// Buttons: play = Google Play link, whatsapp = channel link, web = "Play the game" (browser games).
+type Game = {
+  id: string; title: string; subtitle: string; genre: string; icon: ImageMetadata; text: string;
+  features: string[]; meta: string[]; play?: string; whatsapp?: string; web?: string;
+  shots: { src: ImageMetadata; alt: string }[];
+};
+const games: Game[] = [
   {
     id: 'sheru-bhai-simulator',
     title: 'Sheru Bhai Simulator',
@@ -67,6 +75,24 @@ const games = [
       { src: fight3, alt: 'Sheru Bhai landing a punch on Cobra' },
     ],
   },
+  {
+    id: 'you-alone',
+    title: 'You Alone',
+    subtitle: 'Zombie Survivor',
+    genre: 'First-person zombie survival',
+    icon: aloneIcon,
+    text: 'Nobody is coming. Hold out in a two-storey house while the dead crawl out of four glowing caves. By day you board up the doors and windows and buy gear; at night you survive the wave. Every night there are more of them, and new kinds.',
+    features: [
+      'Day and night: prepare by day, survive the night',
+      'Board up 2 doors and 10 windows, repair them under attack',
+      'Pistol, shotgun and SMG rifle, each with 3 upgrades',
+      'Seven kinds of zombie, from runners to bloaters',
+      'Co-op for up to 4 players and an online leaderboard',
+    ],
+    meta: ['Web browser', 'Three.js', 'TypeScript', 'Blender'],
+    web: '', // TODO: the game's link (coming from the owner)
+    shots: [{ src: alone1, alt: 'A survivor firing at zombies breaking through a boarded door under the moon' }],
+  },
 ];
 
 // Full-size copies for the picture viewer (opened by clicking a screenshot).
@@ -77,7 +103,7 @@ const full = Object.fromEntries(
 );
 ---
 
-<Layout title="Games — Skauden" description="Sheru Bhai Simulator and Sheru Bhai Fighting: Android games by Skauden.">
+<Layout title="Games — Skauden" description="Sheru Bhai Simulator, Sheru Bhai Fighting and You Alone: games by Skauden.">
   <div class="site-bg" aria-hidden="true" data-site-bg {...bgAttrs(settings.bg as any)}></div>
   <Fragment set:html={`<style>${BG_CSS}</style>`} />
 
@@ -87,7 +113,7 @@ const full = Object.fromEntries(
     <section class="intro">
       <p class="eyebrow">Games</p>
       <h1>Games by Skauden</h1>
-      <p class="lead">Mobile games starring Sheru Bhai, the white lion. Made with Unity for Android phones.</p>
+      <p class="lead">Sheru Bhai games for Android phones, and You Alone, a zombie survival game you play in your browser.</p>
       <nav class="jump" aria-label="Games on this page">
         {
           games.map((g) => (
@@ -120,16 +146,27 @@ const full = Object.fromEntries(
               {g.meta.map((m) => <li>{m}</li>)}
             </ul>
             <div class="links">
+              {g.web !== undefined && (
+                <a class="btn play" href={g.web || '#'} target="_blank" rel="noopener">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z" fill="currentColor" /></svg>
+                  <span>Play the game</span>
+                  <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                </a>
+              )}
+              {g.play && (
               <a class="btn play" href={g.play} target="_blank" rel="noopener">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 2.6a1.4 1.4 0 0 0-.7 1.2v16.4c0 .5.3 1 .7 1.2l9.3-9.4z" fill="#00d7fe" /><path d="M16.6 8.9 6.1 2.8a1.5 1.5 0 0 0-1.9-.2l9.3 9.4z" fill="#00f076" /><path d="M13.5 12l-9.3 9.4c.6.4 1.3.3 1.9-.1l10.5-6.1z" fill="#ff3a44" /><path d="M20.3 11 16.6 8.9 13.5 12l3.1 3.2 3.7-2.2c.8-.4.8-1.6 0-2z" fill="#ffd500" /></svg>
                 <span><small>Get it on</small>Google Play</span>
                 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
               </a>
+              )}
+              {g.whatsapp && (
               <a class="btn wa" href={g.whatsapp} target="_blank" rel="noopener">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z" /></svg>
                 <span><small>Join our channel on</small>WhatsApp</span>
                 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
               </a>
+              )}
             </div>
           </div>
 
@@ -147,6 +184,7 @@ const full = Object.fromEntries(
                 />
               ))}
             </button>
+            {g.shots.length > 1 && (
             <div class="thumbs" role="group" aria-label={`${g.title} screenshots`}>
               {g.shots.map((s, i) => (
                 <button type="button" data-thumb={i} aria-label={`Screenshot ${i + 1}: ${s.alt}`} aria-pressed={i === 0 ? 'true' : 'false'}>
@@ -154,6 +192,7 @@ const full = Object.fromEntries(
                 </button>
               ))}
             </div>
+            )}
           </div>
         </article>
       ))
