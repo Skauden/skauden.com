@@ -15,6 +15,9 @@ import fight1 from '../assets/games/fighting/1.webp';
 import fight2 from '../assets/games/fighting/2.webp';
 import fight3 from '../assets/games/fighting/3.webp';
 
+// The games' WhatsApp channel (the same one for both games).
+const WHATSAPP = 'https://whatsapp.com/channel/0029Vb9Z6ObFSAtCOmPzcy1O';
+
 // The games on this page, top to bottom. Screenshots: the first one is the big picture.
 const games = [
   {
@@ -32,6 +35,8 @@ const games = [
       'Fully offline, no sign-up',
     ],
     meta: ['Android', 'Unity', 'C#', 'Shaders'],
+    play: 'https://play.google.com/store/apps/details?id=com.skaudenstudio.sherubhai.richlion.lion3d.whitelion.simulator&pcampaignid=web_share',
+    whatsapp: WHATSAPP,
     shots: [
       { src: sim1, alt: 'Sheru Bhai in front of his golden mansion with his bodyguards' },
       { src: sim2, alt: 'Luxury car auction with Sheru Bhai bidding' },
@@ -54,6 +59,8 @@ const games = [
       'Fully offline, play against the computer',
     ],
     meta: ['Android', 'Unity', 'C#'],
+    play: 'https://play.google.com/store/apps/details?id=skaudenstudio.sherubhai.sherubhaigame.sheruaura.sherulife.whitelion.fighting.boxing.simulator.lion3d&pcampaignid=web_share',
+    whatsapp: WHATSAPP,
     shots: [
       { src: fight1, alt: 'Sheru Bhai boxing Panther in the ring' },
       { src: fight2, alt: 'Sheru Bhai against Dragon' },
@@ -112,6 +119,16 @@ const full = Object.fromEntries(
             <ul class="meta" aria-label="Platform and tools">
               {g.meta.map((m) => <li>{m}</li>)}
             </ul>
+            <div class="links">
+              <a class="btn play" href={g.play} target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 2.6a1.4 1.4 0 0 0-.7 1.2v16.4c0 .5.3 1 .7 1.2l9.3-9.4z" fill="#00d7fe" /><path d="M16.6 8.9 6.1 2.8a1.5 1.5 0 0 0-1.9-.2l9.3 9.4z" fill="#00f076" /><path d="M13.5 12l-9.3 9.4c.6.4 1.3.3 1.9-.1l10.5-6.1z" fill="#ff3a44" /><path d="M20.3 11 16.6 8.9 13.5 12l3.1 3.2 3.7-2.2c.8-.4.8-1.6 0-2z" fill="#ffd500" /></svg>
+                <span><small>Get it on</small>Google Play</span>
+              </a>
+              <a class="btn wa" href={g.whatsapp} target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z" /></svg>
+                <span><small>Follow on</small>WhatsApp</span>
+              </a>
+            </div>
           </div>
 
           <div class="shots" data-shots>
@@ -369,6 +386,74 @@ const full = Object.fromEntries(
 
   .meta li:first-child {
     color: var(--text);
+  }
+
+  /* ---------- Google Play and WhatsApp buttons ---------- */
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 20px 0 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    color: var(--text);
+    text-decoration: none;
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+  }
+
+  .btn:hover {
+    border-color: var(--text);
+    transform: translateY(-1px);
+  }
+
+  .btn svg {
+    width: 24px;
+    height: 24px;
+    flex: none;
+  }
+
+  .btn span {
+    display: grid;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+
+  .btn small {
+    font-size: 11px;
+    font-weight: 450;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
+
+  /* Google Play: the solid button (page's main colour). */
+  .btn.play {
+    color: var(--primary-ink);
+    border-color: var(--primary-bg);
+    background: var(--primary-bg);
+  }
+
+  .btn.play small {
+    color: color-mix(in srgb, var(--primary-ink) 65%, transparent);
+  }
+
+  .btn.play:hover {
+    border-color: var(--primary-bg);
+    opacity: 0.92;
+  }
+
+  .btn.wa svg {
+    color: #25d366;
   }
 
   /* ---------- screenshots ---------- */
