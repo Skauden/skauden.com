@@ -1,0 +1,383 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import settings from '../data/home.json';
+import { BG_CSS, bgAttrs } from '../lib/backgrounds';
+
+// The web apps on this page, left to right. Icons are the apps' own favicons (in public/icons).
+// link = the live app, opened in a new tab by the "Open the app" button.
+type App = {
+  id: string; title: string; subtitle: string; genre: string; icon: string; text: string;
+  features: string[]; meta: string[]; link: string;
+};
+const apps: App[] = [
+  {
+    id: 'ptfl-builder',
+    title: 'PTFL-Builder',
+    subtitle: 'Portfolio Builder',
+    genre: 'Website builder',
+    icon: '/icons/ptfl.svg',
+    text: 'A drag-and-drop builder for portfolio websites that runs in your browser. Design your portfolio page by page, then export it as a plain website you can host anywhere.',
+    features: [
+      'Visual editor: drag to move, handles to resize, undo and redo',
+      'Home plus any number of pages, with menu links',
+      'Theme lab: colours, fonts, backgrounds and hover effects',
+      'Preview at desktop, tablet and phone sizes',
+      'Export as a ZIP of plain HTML, CSS and JavaScript',
+    ],
+    meta: ['Web browser', 'Astro', 'TypeScript'],
+    link: 'https://ptfl.skauden.com',
+  },
+  {
+    id: 'scanimation',
+    title: 'Scanimation',
+    subtitle: 'Character animation viewer',
+    genre: '3D animation viewer',
+    icon: '/icons/scanimation.svg',
+    text: 'Drop in your own 3D characters and animations and watch them play. Animations made for a different skeleton are retargeted onto your character automatically. Everything stays in your browser: no account, no uploads.',
+    features: [
+      'Opens FBX, GLB / glTF, DAE and OBJ files with their textures',
+      'Retargets between Mixamo, Unreal, Unity and Blender rigs',
+      'Playback controls, skeleton view and blend shape sliders',
+      'Export the character with all its animations as one GLB',
+      'Local-first: your files never leave your computer',
+    ],
+    meta: ['Web browser', 'TypeScript', 'Three.js'],
+    link: 'https://scanimation.skauden.com',
+  },
+];
+---
+
+<Layout title="Web Apps — Skauden" description="PTFL-Builder and Scanimation: web apps by Skauden that run in your browser.">
+  <div class="site-bg" aria-hidden="true" data-site-bg {...bgAttrs(settings.bg as any)}></div>
+  <Fragment set:html={`<style>${BG_CSS}</style>`} />
+
+  <SiteHeader current="/web-apps" />
+
+  <main>
+    <section class="intro">
+      <p class="eyebrow">Web Apps</p>
+      <h1>Web apps by Skauden</h1>
+      <p class="lead">Tools that run right in your browser. Nothing to install: open the app and start.</p>
+    </section>
+
+    <div class="apps">
+      {
+        apps.map((a) => (
+          <article class="app" id={a.id}>
+            <div class="head">
+              <img class="icon" src={a.icon} alt={`${a.title} app icon`} width="84" height="84" />
+              <div>
+                <p class="genre">{a.genre}</p>
+                <h2>{a.title}</h2>
+                <p class="subtitle">{a.subtitle}</p>
+              </div>
+            </div>
+            <p class="text">{a.text}</p>
+            <ul class="features">
+              {a.features.map((f) => <li>{f}</li>)}
+            </ul>
+            <ul class="meta" aria-label="Platform and tools">
+              {a.meta.map((m) => <li>{m}</li>)}
+            </ul>
+            <div class="links">
+              <a class="btn play" href={a.link} target="_blank" rel="noopener">
+                <span><small>{a.link.replace('https://', '')}</small>Open the app</span>
+                <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </a>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>{settings.footer?.text ?? '© Skauden'}</span>
+    {settings.footer?.email && <a href={`mailto:${settings.footer.email}`}>{settings.footer.email}</a>}
+  </footer>
+</Layout>
+
+<script>
+  import { runBackgrounds } from '../lib/backgrounds';
+  runBackgrounds();
+</script>
+
+<style>
+  /* Same look as the Games page (src/pages/games.astro). */
+  .site-bg {
+    position: fixed;
+  }
+
+  main {
+    width: min(1180px, 100% - 2 * clamp(20px, 4vw, 56px));
+    margin: 0 auto;
+    padding-bottom: 40px;
+  }
+
+  /* ---------- intro ---------- */
+  .intro {
+    padding: clamp(48px, 9vh, 96px) 0 clamp(36px, 6vh, 64px);
+    text-align: center;
+  }
+
+  .eyebrow {
+    margin: 0 0 14px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(40px, 6vw, 68px);
+    font-weight: 650;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .lead {
+    max-width: 520px;
+    margin: 18px auto 0;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  /* ---------- the app cards, side by side ---------- */
+  .apps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(20px, 3vw, 32px);
+    padding-bottom: clamp(40px, 7vh, 72px);
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(26px, 3vw, 36px);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    box-shadow: var(--shadow);
+    scroll-margin-top: 72px;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .icon {
+    width: 84px;
+    height: 84px;
+    flex: none;
+    border-radius: 20px;
+    box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.6);
+  }
+
+  .genre {
+    margin: 0 0 4px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: clamp(26px, 2.6vw, 34px);
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .text {
+    margin: 24px 0 0;
+    font-size: 16px;
+    line-height: 1.65;
+    color: color-mix(in srgb, var(--text) 82%, var(--muted));
+  }
+
+  .features {
+    display: grid;
+    gap: 10px;
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .features li {
+    position: relative;
+    padding-left: 26px;
+  }
+
+  /* A small tick in front of each feature. */
+  .features li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 0.3em;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) 18%, transparent)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b8cff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E")
+      center / 10px no-repeat;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 26px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .meta li {
+    padding: 5px 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
+  }
+
+  .meta li:first-child {
+    color: var(--text);
+  }
+
+  /* ---------- "Open the app" button (pushed to the bottom of the card) ---------- */
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 28px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 20px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    color: var(--text);
+    text-decoration: none;
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+  }
+
+  .btn:hover {
+    border-color: var(--text);
+    transform: translateY(-1px);
+  }
+
+  .btn span {
+    display: grid;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+
+  .btn small {
+    font-size: 11px;
+    font-weight: 450;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
+
+  .btn.play {
+    color: var(--primary-ink);
+    border-color: var(--primary-bg);
+    background: var(--primary-bg);
+  }
+
+  .btn.play small {
+    color: color-mix(in srgb, var(--primary-ink) 65%, transparent);
+  }
+
+  .btn.play:hover {
+    border-color: var(--primary-bg);
+    opacity: 0.92;
+  }
+
+  /* Arrow at the end of the button; it nudges right on hover. */
+  .btn .arrow {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    margin-left: 4px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: translate 0.2s;
+  }
+
+  .btn:hover .arrow {
+    translate: 3px 0;
+  }
+
+  /* ---------- footer ---------- */
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 20px;
+    width: min(1180px, 100% - 2 * clamp(20px, 4vw, 56px));
+    margin: 0 auto;
+    padding: 24px 0 32px;
+    border-top: 1px solid var(--border);
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .foot a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .foot a:hover {
+    color: var(--text);
+  }
+
+  /* ---------- phones and small tablets: one column ---------- */
+  @media (max-width: 1023px) {
+    .intro {
+      padding: 40px 0 32px;
+    }
+
+    .lead {
+      font-size: 16px;
+    }
+
+    .apps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+    }
+  }
+</style>
