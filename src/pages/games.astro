@@ -123,10 +123,12 @@ const full = Object.fromEntries(
               <a class="btn play" href={g.play} target="_blank" rel="noopener">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 2.6a1.4 1.4 0 0 0-.7 1.2v16.4c0 .5.3 1 .7 1.2l9.3-9.4z" fill="#00d7fe" /><path d="M16.6 8.9 6.1 2.8a1.5 1.5 0 0 0-1.9-.2l9.3 9.4z" fill="#00f076" /><path d="M13.5 12l-9.3 9.4c.6.4 1.3.3 1.9-.1l10.5-6.1z" fill="#ff3a44" /><path d="M20.3 11 16.6 8.9 13.5 12l3.1 3.2 3.7-2.2c.8-.4.8-1.6 0-2z" fill="#ffd500" /></svg>
                 <span><small>Get it on</small>Google Play</span>
+                <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
               </a>
               <a class="btn wa" href={g.whatsapp} target="_blank" rel="noopener">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z" /></svg>
-                <span><small>Join our channel to stay tuned</small>WhatsApp</span>
+                <span><small>Join our channel on</small>WhatsApp</span>
+                <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
               </a>
             </div>
           </div>
@@ -447,8 +449,25 @@ const full = Object.fromEntries(
     opacity: 0.92;
   }
 
-  .btn.wa svg {
+  .btn.wa svg:not(.arrow) {
     color: #25d366;
+  }
+
+  /* Arrow at the end of each button; it nudges right on hover. */
+  .btn .arrow {
+    width: 18px;
+    height: 18px;
+    margin-left: 4px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: translate 0.2s;
+  }
+
+  .btn:hover .arrow {
+    translate: 3px 0;
   }
 
   /* ---------- screenshots ---------- */
