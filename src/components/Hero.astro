@@ -779,6 +779,21 @@ const addAttrs = (a: AddedItem) => {
     animation-play-state: paused !important;
   }
 
+  /* Phone layout (one column, under 1024px): no animations at all. Everything shows in its
+     finished state straight away (the cards stand still too, see lib/feed.ts), and the grid glow
+     that follows the finger is hidden. */
+  @media (max-width: 1023.98px) {
+    :global(*),
+    :global(*::before),
+    :global(*::after) {
+      animation: none !important;
+    }
+
+    :global(.bgx-spot) {
+      display: none !important;
+    }
+  }
+
   /* Black background in dark mode (front page). */
   :global([data-theme='dark'] body) {
     --bg: #000000;

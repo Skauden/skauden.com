@@ -162,6 +162,10 @@ let running = false;
 /** After the mouse wheel stops, the cards wait this long, then scroll by themselves again. */
 const WHEEL_RESUME_MS = 1000;
 const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Phone layout (one column, under 1024px): no movement at all. The cards stand still and only
+// move when scrolled by finger; the depth effect is redrawn on that scroll instead of every frame.
+const phone = typeof matchMedia !== 'undefined' ? matchMedia('(max-width: 1023.98px)') : null;
+const isPhone = () => !!phone?.matches;
 
 /** Start every scrolling-cards item inside `root` that isn't moving yet. Safe to call often. */
 export function runFeeds(root: ParentNode = document) {
@@ -194,6 +198,7 @@ export function runFeeds(root: ParentNode = document) {
     // The wait restarts with every wheel step and every bit of the (smooth) scroll that follows,
     // so it counts from when the cards have actually stopped moving.
     let resume = 0;
+    let reshapeRaf = 0;
     const waitThenResume = () => {
       clearTimeout(resume);
       resume = window.setTimeout(() => {
@@ -213,12 +218,15 @@ export function runFeeds(root: ParentNode = document) {
     view.addEventListener(
       'scroll',
       () => {
-        if (!f.paused) return;
-        waitThenResume();
+        const still = isPhone();
+        if (!f.paused && !still) return;
+        if (!still) waitThenResume();
         const h = loopH();
-        if (h <= 0) return;
-        if (view.scrollTop >= 2 * h) view.scrollTop -= h;
-        else if (view.scrollTop < h) view.scrollTop += h;
+        if (h > 0) {
+          if (view.scrollTop >= 2 * h) view.scrollTop -= h;
+          else if (view.scrollTop < h) view.scrollTop += h;
+        }
+        if (still && !reshapeRaf) reshapeRaf = requestAnimationFrame(() => { reshapeRaf = 0; shape(f); });
       },
       { passive: true },
     );
@@ -226,7 +234,16 @@ export function runFeeds(root: ParentNode = document) {
     feeds.push(f);
   });
   startLoop();
+  reshapeFeeds();
 }
+
+phone?.addEventListener('change', () => {
+  feeds.forEach((f) => {
+    f.pos = f.view.scrollTop;
+  });
+  startLoop();
+  reshapeFeeds();
+});
 
 // While the visitor is idle (see idle.ts) the cards stand still and the loop stops completely,
 // so the page stops redrawing and the graphics card can rest.
@@ -249,7 +266,7 @@ export function setFeedsHoverOnly(v: boolean) {
 }
 
 /** Should the loop run? While a feed is hovered, or (normal mode) while the visitor is active. */
-const wanted = () => feeds.some((f) => f.hover) || (!idle && !hoverOnly);
+const wanted = () => !isPhone() && (feeds.some((f) => f.hover) || (!idle && !hoverOnly));
 
 function startLoop() {
   if (running || !feeds.length || !wanted()) return;
