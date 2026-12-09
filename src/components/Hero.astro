@@ -1365,6 +1365,8 @@ const addAttrs = (a: AddedItem) => {
     line-height: 1.5;
     white-space: pre;
     color: var(--c, var(--muted));
+    /* Drop shadow in the page colour, so the line reads clearly over the grid and the photo glow. */
+    text-shadow: 0 1px 2px var(--bg), 0 2px 12px var(--bg);
   }
 
   .added :global(.add-heading) {
@@ -1405,7 +1407,8 @@ const addAttrs = (a: AddedItem) => {
 
   .added :global(.add-button.btn-outline) {
     color: var(--tc, var(--c, var(--text)));
-    background: transparent;
+    /* A subtle solid fill (page colour, lightly tinted) so the grid lines don't show through. */
+    background: color-mix(in srgb, var(--text) 7%, var(--bg));
     border-color: var(--c, var(--border-strong));
   }
 
