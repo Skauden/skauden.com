@@ -24,7 +24,8 @@
           "label": "SaaS"
         },
         {
-          "label": "Web Apps"
+          "label": "Web Apps",
+          "href": "/web-apps"
         },
         {
           "label": "About"
