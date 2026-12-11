@@ -28,7 +28,8 @@
           "href": "/web-apps"
         },
         {
-          "label": "About"
+          "label": "About",
+          "href": "/about"
         }
       ],
       "variant": "clear",
@@ -86,7 +87,8 @@
           "badge": "Popular",
           "meta": "Unity · C# · Shaders · Android",
           "hue": 40,
-          "icon": "/icons/sheru.webp"
+          "icon": "/icons/sheru.webp",
+          "href": "/games#sheru-bhai-simulator"
         },
         {
           "title": "Scanimation",
@@ -94,7 +96,8 @@
           "text": "Drop in FBX, GLB, DAE or OBJ characters, retarget animations between Mixamo, Unreal, Unity and Blender rigs, then export one GLB. Runs fully in the browser, no uploads.",
           "meta": "TypeScript · FBX · GLB · Retargeting",
           "hue": 30,
-          "icon": "/icons/scanimation.svg"
+          "icon": "/icons/scanimation.svg",
+          "href": "/web-apps#scanimation"
         },
         {
           "title": "PTFL-Builder",
@@ -102,7 +105,8 @@
           "text": "Drag-and-drop portfolio website builder: visual editor, multi-page sites, project tabs, theme lab, live desktop, tablet and phone preview, and export as plain HTML, CSS and JS.",
           "meta": "Astro · TypeScript",
           "hue": 20,
-          "icon": "/icons/ptfl.svg"
+          "icon": "/icons/ptfl.svg",
+          "href": "/web-apps#ptfl-builder"
         },
         {
           "title": "You Alone",
@@ -110,7 +114,8 @@
           "text": "First-person zombie survival in the browser: hold the boarded-up house as every night brings a bigger wave. 100+ zombies on screen, every sound made in code.",
           "badge": "Soon",
           "meta": "Three.js · TypeScript · WebAudio",
-          "hue": 355
+          "hue": 355,
+          "href": "/games#you-alone"
         },
         {
           "title": "Inpense",
@@ -128,7 +133,8 @@
           "text": "A Sheru Bhai fighting game for Android phones, made with Unity.",
           "meta": "Unity · C# · Android",
           "hue": 10,
-          "icon": "/icons/fighting.webp"
+          "icon": "/icons/fighting.webp",
+          "href": "/games#sheru-bhai-fighting"
         },
         {
           "title": "Chatspromo",

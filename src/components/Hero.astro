@@ -277,6 +277,9 @@ const badgeSpan = (b: AddedItem) =>
   `<span class="add-badge hdr-badge ${extrasClasses('badge', b).join(' ')}" style="--k: ${b.size}">${badgeHtml(b)}</span>`;
 // The logo is the first <span> in the header, so the badges go right after it.
 const withHeaderBadges = (html: string) => (headerBadges.length ? html.replace('</span>', `</span>${headerBadges.map(badgeSpan).join('')}`) : html);
+// The logo is a link to the homepage: clicking it loads the page again, so every entrance
+// animation plays from the start. (Done after the badges, which look for the logo's </span>.)
+const logoLink = (html: string) => html.replace(/<span class="hdr-logo"([^>]*)>(.*?)<\/span>/, '<a class="hdr-logo" href="/"$1>$2</a>');
 
 // ---- Design size: the page was designed on a canvas of this size and is shown at its real size.
 // It never grows; only on a window smaller than the design (a small laptop) does it shrink
@@ -519,7 +522,7 @@ const addAttrs = (a: AddedItem) => {
         if (a.type === 'shape') return <div {...addAttrs(a)} aria-hidden="true" />;
         if (a.type === 'header')
           return (
-            <header {...addAttrs(a)} data-align={a.align ?? 'right'} set:html={burgerHtml + withMenuMode(withHeaderBadges(headerHtml(a)), a)} />
+            <header {...addAttrs(a)} data-align={a.align ?? 'right'} set:html={burgerHtml + withMenuMode(logoLink(withHeaderBadges(headerHtml(a))), a)} />
           );
         if (a.type === 'feed') return <section {...addAttrs(a)} aria-label={a.text || 'Cards'} set:html={feedHtml(a)} />;
         if (a.type === 'badge') return <div {...addAttrs(a)} set:html={badgeHtml(a)} />;
@@ -1705,6 +1708,8 @@ const addAttrs = (a: AddedItem) => {
     font-weight: 650;
     letter-spacing: -0.02em;
     white-space: nowrap;
+    color: inherit;
+    text-decoration: none;
   }
 
   /* Links fill the middle; data-align puts them left, centre or right (default). */
