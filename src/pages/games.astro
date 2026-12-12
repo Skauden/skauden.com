@@ -23,7 +23,7 @@ const WHATSAPP = 'https://whatsapp.com/channel/0029Vb9Z6ObFSAtCOmPzcy1O';
 // The games on this page, top to bottom. Screenshots: the first one is the big picture.
 // Buttons: play = Google Play link, whatsapp = channel link, web = "Play the game" (browser games).
 type Game = {
-  id: string; title: string; subtitle: string; genre: string; icon: ImageMetadata; text: string;
+  id: string; title: string; subtitle: string; genre: string; icon?: ImageMetadata; text: string;
   features: string[]; meta: string[]; play?: string; whatsapp?: string; web?: string;
   shots: { src: ImageMetadata; alt: string }[];
 };
@@ -93,6 +93,24 @@ const games: Game[] = [
     web: 'https://youalone.skauden.com',
     shots: [{ src: alone1, alt: 'A survivor firing at zombies breaking through a boarded door under the moon' }],
   },
+  {
+    // No icon or screenshots yet: the card shows text only, full width.
+    id: 'descend-the-truth',
+    title: 'Descend The Truth',
+    subtitle: 'Chapters I and II',
+    genre: 'Third-person dark-fantasy horror',
+    text: 'You are Kazzaar: no memory, half his face hidden, the Dagger of Sarika in his hand and something called Macula living inside him. Wake on a chapel altar, walk south through the dead and descend into the black water, as the truth about your past comes back one memory at a time.',
+    features: [
+      'Two story chapters: The Hollow Graves and The Drowned Choir',
+      'Dagger combos, rolls and the dark powers of Macula',
+      'Hollow, Shades and the Drowned, plus two bosses',
+      'Vigil candles are checkpoints; your progress saves in the browser',
+      'Play with keyboard and mouse or a gamepad',
+    ],
+    meta: ['Web browser', 'Three.js', 'TypeScript', 'Blender'],
+    web: 'https://dtt.skauden.com',
+    shots: [],
+  },
 ];
 
 // Full-size copies for the picture viewer (opened by clicking a screenshot).
@@ -103,7 +121,7 @@ const full = Object.fromEntries(
 );
 ---
 
-<Layout title="Games — Skauden" description="Sheru Bhai Simulator, Sheru Bhai Fighting and You Alone: games by Skauden.">
+<Layout title="Games — Skauden" description="Sheru Bhai Simulator, Sheru Bhai Fighting, You Alone and Descend The Truth: games by Skauden.">
   <div class="site-bg" aria-hidden="true" data-site-bg {...bgAttrs(settings.bg as any)}></div>
   <Fragment set:html={`<style>${BG_CSS}</style>`} />
 
@@ -113,12 +131,12 @@ const full = Object.fromEntries(
     <section class="intro">
       <p class="eyebrow">Games</p>
       <h1>Games by Skauden</h1>
-      <p class="lead">Sheru Bhai games for Android phones, and You Alone, a zombie survival game you play in your browser.</p>
+      <p class="lead">Sheru Bhai games for Android phones, and You Alone and Descend The Truth, horror games you play in your browser.</p>
       <nav class="jump" aria-label="Games on this page">
         {
           games.map((g) => (
             <a href={`#${g.id}`}>
-              <Image src={g.icon} alt="" width={64} height={64} />
+              {g.icon && <Image src={g.icon} alt="" width={64} height={64} />}
               <span>{g.title}</span>
             </a>
           ))
@@ -128,10 +146,10 @@ const full = Object.fromEntries(
 
     {
       games.map((g, n) => (
-        <article class="game" id={g.id}>
+        <article class:list={['game', g.shots.length === 0 && 'no-shots']} id={g.id}>
           <div class="info">
             <div class="head">
-              <Image class="icon" src={g.icon} alt={`${g.title} app icon`} width={112} height={112} densities={[1, 2]} />
+              {g.icon && <Image class="icon" src={g.icon} alt={`${g.title} app icon`} width={112} height={112} densities={[1, 2]} />}
               <div>
                 <p class="genre">{g.genre}</p>
                 <h2>{g.title}</h2>
@@ -170,6 +188,7 @@ const full = Object.fromEntries(
             </div>
           </div>
 
+          {g.shots.length > 0 && (
           <div class="shots" data-shots>
             <button class="main" type="button" data-open aria-label="View the screenshot full size">
               {g.shots.map((s, i) => (
@@ -194,6 +213,7 @@ const full = Object.fromEntries(
             </div>
             )}
           </div>
+          )}
         </article>
       ))
     }
@@ -311,6 +331,12 @@ const full = Object.fromEntries(
     border-color: var(--text);
   }
 
+  /* A game with no icon: same pill height, text only. */
+  .jump a:not(:has(img)) {
+    min-height: 44px;
+    padding: 0 16px;
+  }
+
   .jump img {
     width: 30px;
     height: 30px;
@@ -326,6 +352,15 @@ const full = Object.fromEntries(
     padding: clamp(40px, 7vh, 72px) 0;
     border-top: 1px solid var(--border);
     scroll-margin-top: 72px;
+  }
+
+  /* A game with no screenshots yet: the text alone, one column. */
+  .game.no-shots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .game.no-shots .info {
+    max-width: 640px;
   }
 
   .head {

@@ -118,6 +118,14 @@
           "href": "/games#you-alone"
         },
         {
+          "title": "Descend The Truth",
+          "tag": "Web game",
+          "text": "Third-person dark-fantasy horror in the browser: Kazzaar, a man with no memory and a dagger, descends through graveyards and drowned crypts to find the truth.",
+          "meta": "Three.js · TypeScript · Blender",
+          "hue": 345,
+          "href": "/games#descend-the-truth"
+        },
+        {
           "title": "Inpense",
           "tag": "Mobile app",
           "text": "Simple, minimal, fast income and expense tracker with monthly budgets, receipts, search, backups and CSV export.",
