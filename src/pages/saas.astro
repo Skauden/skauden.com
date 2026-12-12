@@ -12,6 +12,8 @@ import { BG_CSS, bgAttrs } from '../lib/backgrounds';
 type App = {
   id: string; title: string; subtitle: string; genre: string; icon: string; text: string;
   features: string[]; meta: string[]; link?: string; linkLabel?: string; play?: string;
+  /** Small green pill next to the name, e.g. "Shipped". */
+  badge?: string;
 };
 
 const androidApps: App[] = [
@@ -47,6 +49,7 @@ const androidApps: App[] = [
       'Safe, randomised delays between messages',
     ],
     meta: ['Android', 'Flutter', 'Dart', 'Kotlin'],
+    badge: 'Shipped',
     play: 'https://play.google.com/store/apps/details?id=com.bulksender.bulkmessaging.chatspromo.marketing&pcampaignid=web_share',
   },
   {
@@ -70,6 +73,7 @@ const androidApps: App[] = [
     text: 'Pulls the members out of a WhatsApp group and saves the numbers you do not have yet straight to your contacts. Built and shipped on Google Play for a client.',
     features: ['Extracts the members of a WhatsApp group', 'Finds numbers not in your contacts yet', 'Saves them to your contacts automatically'],
     meta: ['Android', 'Flutter', 'Dart', 'Kotlin'],
+    badge: 'Shipped',
     play: 'https://play.google.com/store/apps/details?id=com.autosavecontact.bulksender.autocontactsaver.contactsaver&pcampaignid=web_share',
   },
 ];
@@ -153,7 +157,10 @@ const tabs = [
               <img class="icon" src={a.icon} alt={`${a.title} app icon`} width="84" height="84" />
               <div>
                 <p class="genre">{a.genre}</p>
-                <h2>{a.title}</h2>
+                <h2>
+                  {a.title}
+                  {a.badge && <span class="badge">{a.badge}</span>}
+                </h2>
                 <p class="subtitle">{a.subtitle}</p>
               </div>
             </div>
@@ -381,6 +388,22 @@ const tabs = [
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
+  }
+
+  /* "Shipped" pill next to an app's name. */
+  .badge {
+    display: inline-block;
+    margin-left: 10px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    vertical-align: middle;
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.25);
   }
 
   h2 {
