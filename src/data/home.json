@@ -64,10 +64,11 @@
       "size": 1,
       "type": "button",
       "text": "See my projects",
-      "href": "#",
+      "href": "/games",
       "btnStyle": "outline",
       "icon": "arrow",
-      "iconRight": true
+      "iconRight": true,
+      "menu": "projects"
     },
     {
       "id": "xur2o1hs9",

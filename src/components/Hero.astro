@@ -8,6 +8,7 @@ import { LAYERS, layerOrder } from './layers';
 import { headerHtml, iconSvg, type HeaderData } from '../lib/icons';
 import { feedHtml, feedStyleVars, feedClasses, type FeedData } from '../lib/feed';
 import { linkHref } from '../lib/links';
+import { projectsMenuHtml } from '../lib/projects-menu';
 import { badgeHtml, socialsHtml, emailHtml, modeHtml, extrasClasses, fadeMask, type ExtrasData, type Fades } from '../lib/extras';
 import { BG_CSS, bgAttrs, type SiteBg } from '../lib/backgrounds';
 // The chosen photo (from src/assets/images). The Builder rewrites this import when you change it,
@@ -511,6 +512,14 @@ const addAttrs = (a: AddedItem) => {
         // Drawn inside the header next to the logo; this copy shows only on phones, above the headline.
         if (a.type === 'badge' && a.inHeader)
           return <div class={`add add-badge m-only ${extrasClasses('badge', a).join(' ')}`} style={`--k: ${a.size}; --m: ${mOrder(a)}`} set:html={badgeHtml(a)} />;
+        // A button with menu: "projects" opens the projects menu (Games / SaaS) instead of a link.
+        if (a.type === 'button' && a.menu === 'projects')
+          return (
+            <button {...addAttrs(a)} type="button" aria-haspopup="true" aria-expanded="false" aria-controls="proj-menu" data-proj-btn>
+              <Fragment set:html={iconSvg(a.icon)} />
+              <span class="btn-label">{a.text}</span>
+            </button>
+          );
         if (a.type === 'button') return <a {...addAttrs(a)} href={linkHref(a.href)}><Fragment set:html={iconSvg(a.icon)} /><span class="btn-label">{a.text}</span></a>;
         if (a.type === 'image')
           return addedImages[a.id] ? (
@@ -550,6 +559,10 @@ const addAttrs = (a: AddedItem) => {
         return <div {...addAttrs(a)}>{a.text}</div>;
       })
     }
+    {/* Projects menu, opened by the "See my projects" button (placed under it by the script). */}
+    {added.some((a) => a.type === 'button' && a.menu === 'projects' && !a.hide) && (
+      <nav class="proj-menu" id="proj-menu" aria-label="Projects" hidden set:html={projectsMenuHtml()} />
+    )}
   </div>
 
   {/* Background art along the bottom (bottom-right orbit rings, two small shapes): same
@@ -809,6 +822,40 @@ const addAttrs = (a: AddedItem) => {
       photo.classList.remove('is-demo');
       if (!photo.matches(':hover')) end();
     });
+  }
+</script>
+<script>
+  // "See my projects" menu: the button opens it under itself; Games and SaaS show their projects
+  // in a panel on hover (or keyboard focus). Clicking outside, Escape or a link closes it.
+  const projBtn = document.querySelector<HTMLButtonElement>('[data-proj-btn]');
+  const projMenu = document.getElementById('proj-menu');
+  if (projBtn && projMenu) {
+    const layer = projMenu.parentElement!;
+    const place = () => {
+      const b = projBtn.getBoundingClientRect();
+      const l = layer.getBoundingClientRect();
+      projMenu.style.left = `${b.left - l.left}px`;
+      projMenu.style.top = `${b.bottom - l.top + 10}px`;
+    };
+    const setOpen = (open: boolean) => {
+      if (open) place();
+      projMenu.hidden = !open;
+      projBtn.setAttribute('aria-expanded', String(open));
+      projBtn.classList.toggle('is-open', open);
+    };
+    projBtn.addEventListener('click', () => setOpen(projMenu.hidden));
+    document.addEventListener('click', (e) => {
+      if (!projMenu.hidden && !projMenu.contains(e.target as Node) && !projBtn.contains(e.target as Node)) setOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !projMenu.hidden) {
+        setOpen(false);
+        projBtn.focus();
+      }
+    });
+    addEventListener('resize', () => !projMenu.hidden && place());
+    // Coming back with the browser's Back button: start closed.
+    addEventListener('pageshow', () => setOpen(false));
   }
 </script>
 <style>
@@ -2794,5 +2841,207 @@ const addAttrs = (a: AddedItem) => {
     .site-foot {
       justify-content: center;
     }
+  }
+
+  /* ---------- "See my projects" button and its menu ---------- */
+  .added :global(button.add-button) {
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .added :global(button.add-button .h-ico) {
+    transition: rotate 0.2s ease;
+  }
+
+  /* The arrow turns down while the menu is open. */
+  .added :global(button.add-button.is-open .h-ico) {
+    rotate: 90deg;
+  }
+
+  .proj-menu {
+    position: absolute;
+    z-index: 1000;
+    pointer-events: auto;
+    animation: pm-in 0.18s ease-out;
+  }
+
+  .proj-menu[hidden] {
+    display: none;
+  }
+
+  @keyframes pm-in {
+    from {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+
+  .proj-menu :global(ul) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .proj-menu :global(.pm-list),
+  .proj-menu :global(.pm-sub) {
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(16px);
+    box-shadow: var(--shadow);
+  }
+
+  .proj-menu :global(.pm-list) {
+    width: 250px;
+    padding: 6px;
+  }
+
+  /* The panels are placed against the whole list (not each row), so both line up with its bottom. */
+  .proj-menu :global(.pm-list) {
+    position: relative;
+  }
+
+  .proj-menu :global(.pm-main),
+  .proj-menu :global(.pm-item) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 11px;
+    color: var(--text);
+    text-decoration: none;
+    transition: background-color 0.15s;
+  }
+
+  .proj-menu :global(.pm-entry:hover > .pm-main),
+  .proj-menu :global(.pm-entry:focus-within > .pm-main),
+  .proj-menu :global(.pm-item:hover),
+  .proj-menu :global(.pm-item:focus-visible) {
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+  }
+
+  .proj-menu :global(.pm-text) {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .proj-menu :global(.pm-text strong) {
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+
+  .proj-menu :global(.pm-text small) {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .proj-menu :global(.pm-chev) {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* The panel beside Games / SaaS. Its left padding bridges the gap, so the mouse can move
+     across to it without the panel closing. */
+  /* Lined up with the bottom of the menu and growing upward, so it stays on screen (the
+     button sits low on the page). */
+  .proj-menu :global(.pm-sub) {
+    position: absolute;
+    bottom: -1px;
+    left: calc(100% + 12px);
+    display: none;
+    width: 290px;
+    padding: 6px;
+  }
+
+  .proj-menu :global(.pm-sub.pm-wide) {
+    width: 560px;
+  }
+
+  .proj-menu :global(.pm-cols) {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 4px;
+  }
+
+  .proj-menu :global(.pm-sub)::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -14px;
+    width: 14px;
+  }
+
+  .proj-menu :global(.pm-entry:hover > .pm-sub),
+  .proj-menu :global(.pm-entry:focus-within > .pm-sub) {
+    display: block;
+    animation: pm-in 0.15s ease-out;
+  }
+
+  .proj-menu :global(.pm-group) {
+    display: block;
+    padding: 10px 12px 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  .proj-menu :global(.pm-group:hover) {
+    color: var(--text);
+  }
+
+  .proj-menu :global(.pm-item) {
+    padding: 8px 10px;
+  }
+
+  .proj-menu :global(.pm-icon) {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    overflow: hidden;
+    border-radius: 9px;
+    font-size: 11.5px;
+    font-weight: 650;
+    color: var(--text);
+    background: color-mix(in srgb, var(--text) 10%, transparent);
+  }
+
+  .proj-menu :global(.pm-icon img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .proj-menu :global(.pm-all) {
+    display: block;
+    margin-top: 4px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 550;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .proj-menu :global(.pm-all:hover) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 </style>

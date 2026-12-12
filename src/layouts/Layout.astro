@@ -72,11 +72,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     --faint: #3f3f46;
     --border: #232327;
     --border-strong: #34343a;
-    --accent: #5b8cff;
+    /* Accent: white on the dark theme (black on the light theme, where white would not show). */
+    --accent: #fafafa;
     --primary-bg: #fafafa;
     --primary-ink: #09090b;
-    --glow: rgba(91, 140, 255, 0.16);
-    --glow-strong: rgba(91, 140, 255, 0.32);
+    --glow: rgba(255, 255, 255, 0.1);
+    --glow-strong: rgba(255, 255, 255, 0.22);
     --shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.7);
 
     --syn-kw: #8fb0ff;
@@ -97,11 +98,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     --faint: #c4c4cc;
     --border: #e7e7ea;
     --border-strong: #d4d4d8;
-    --accent: #2f66f5;
+    --accent: #09090b;
     --primary-bg: #09090b;
     --primary-ink: #fafafa;
-    --glow: rgba(47, 102, 245, 0.1);
-    --glow-strong: rgba(47, 102, 245, 0.22);
+    --glow: rgba(9, 9, 11, 0.08);
+    --glow-strong: rgba(9, 9, 11, 0.16);
     --shadow: 0 30px 70px -24px rgba(9, 9, 11, 0.18);
 
     --syn-kw: #2f66f5;
@@ -151,7 +152,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 
   ::selection {
     background: var(--accent);
-    color: #fff;
+    color: var(--bg);
   }
 
   :focus-visible {
