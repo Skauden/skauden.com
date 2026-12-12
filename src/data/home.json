@@ -108,11 +108,11 @@
         {
           "title": "You Alone",
           "tag": "Web game",
-          "text": "First-person zombie survival in the browser: hold the boarded-up house as every night brings a bigger wave. 100+ zombies on screen, every sound made in code.",
-          "badge": "Soon",
-          "meta": "Three.js · TypeScript · WebAudio",
+          "text": "First-person zombie survival in the browser: board up the house by day, survive the wave at night. Seven kinds of zombie, three upgradable guns and co-op for up to 4 players.",
+          "meta": "Three.js · TypeScript · Blender",
           "hue": 355,
-          "href": "/games#you-alone"
+          "href": "/games#you-alone",
+          "icon": "/icons/youalone.webp"
         },
         {
           "title": "Descend The Truth",
