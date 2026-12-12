@@ -74,7 +74,7 @@ const initials = (name: string) =>
     .join('')
     .slice(0, 2)
     .toUpperCase();
-const badgeClass = (b: string) => (/^live$/i.test(b) ? 'live' : /^beta$/i.test(b) ? 'beta' : /^new$/i.test(b) ? 'new' : '');
+const badgeClass = (b: string) => (/^(live|shipped)$/i.test(b) ? 'live' : /^beta$/i.test(b) ? 'beta' : /^new$/i.test(b) ? 'new' : '');
 
 const safeHref = (h: string) => {
   const v = linkHref(h);

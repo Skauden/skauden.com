@@ -147,7 +147,8 @@
           "text": "WhatsApp group tools: grow a group with its invite link and QR code, add contacts and send saved messages with safe, randomised delays.",
           "meta": "Flutter · Dart · Kotlin",
           "hue": 140,
-          "icon": "/icons/chatspromo.webp"
+          "icon": "/icons/chatspromo.webp",
+          "badge": "Shipped"
         },
         {
           "title": "Nulanote",
@@ -165,7 +166,8 @@
           "text": "Extracts WhatsApp group members and auto-saves unknown numbers to your contacts.",
           "meta": "Flutter · Dart · Kotlin",
           "hue": 200,
-          "icon": "/icons/autosave.webp"
+          "icon": "/icons/autosave.webp",
+          "badge": "Shipped"
         }
       ],
       "noHint": true,
