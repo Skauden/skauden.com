@@ -842,11 +842,30 @@ const addAttrs = (a: AddedItem) => {
       projMenu.hidden = !open;
       projBtn.setAttribute('aria-expanded', String(open));
       projBtn.classList.toggle('is-open', open);
+      if (!open) projMenu.querySelectorAll('.pm-entry.is-open').forEach((x) => x.classList.remove('is-open'));
     };
     projBtn.addEventListener('click', () => setOpen(projMenu.hidden));
+    // Phones (and other screens without hover): tapping Games / SaaS opens its list under it
+    // instead of going to the page; "See all" at the bottom of the list goes to the page.
+    const tapMode = matchMedia('(hover: none), (max-width: 1023px)');
+    projMenu.querySelectorAll<HTMLElement>('.pm-entry').forEach((entry) => {
+      const main = entry.querySelector<HTMLAnchorElement>('.pm-main')!;
+      main.setAttribute('aria-expanded', 'false');
+      main.addEventListener('click', (e) => {
+        if (!tapMode.matches) return;
+        e.preventDefault();
+        const open = !entry.classList.contains('is-open');
+        projMenu.querySelectorAll<HTMLElement>('.pm-entry').forEach((x) => {
+          x.classList.toggle('is-open', x === entry && open);
+          x.querySelector('.pm-main')!.setAttribute('aria-expanded', String(x === entry && open));
+        });
+      });
+    });
     document.addEventListener('click', (e) => {
       if (!projMenu.hidden && !projMenu.contains(e.target as Node) && !projBtn.contains(e.target as Node)) setOpen(false);
     });
+    // Phones: the dimmed area around the sheet is the menu itself; tapping it closes the menu.
+    projMenu.addEventListener('click', (e) => e.target === projMenu && setOpen(false));
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && !projMenu.hidden) {
         setOpen(false);
@@ -3043,5 +3062,99 @@ const addAttrs = (a: AddedItem) => {
   .proj-menu :global(.pm-all:hover) {
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  /* ---------- projects menu on phones: full width under the button, tap to open a list ---------- */
+  @media (hover: none), (max-width: 1023px) {
+    .proj-menu :global(.pm-entry:hover > .pm-sub),
+    .proj-menu :global(.pm-entry:focus-within > .pm-sub) {
+      display: none;
+    }
+
+    .proj-menu :global(.pm-entry.is-open > .pm-sub) {
+      display: block;
+    }
+
+    .proj-menu :global(.pm-chev) {
+      transition: rotate 0.2s ease;
+    }
+
+    .proj-menu :global(.pm-entry.is-open .pm-chev) {
+      rotate: 90deg;
+    }
+
+    .proj-menu :global(.pm-entry:hover > .pm-main),
+    .proj-menu :global(.pm-entry:focus-within > .pm-main) {
+      background: transparent;
+    }
+
+    .proj-menu :global(.pm-entry.is-open > .pm-main) {
+      background: color-mix(in srgb, var(--text) 8%, transparent);
+    }
+
+    /* The list sits inside the menu, under its row (not beside it). */
+    .proj-menu :global(.pm-sub),
+    .proj-menu :global(.pm-sub.pm-wide) {
+      position: static;
+      width: auto;
+      padding: 2px 0 4px 8px;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+
+    .proj-menu :global(.pm-sub)::before {
+      content: none;
+    }
+
+    .proj-menu :global(.pm-cols) {
+      grid-auto-flow: row;
+    }
+  }
+
+  /* Phones: the homepage doesn't scroll, so the menu is a sheet that slides up from the bottom
+     of the screen over a dimmed page (tap the dimmed part to close it). */
+  @media (max-width: 1023px) {
+    .proj-menu {
+      position: fixed;
+      inset: 0 !important;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.55);
+      animation: pm-fade 0.2s ease-out;
+    }
+
+    @keyframes pm-fade {
+      from {
+        opacity: 0;
+      }
+    }
+
+    .proj-menu :global(.pm-list) {
+      width: 100%;
+      max-width: 520px;
+      max-height: calc(100dvh - 24px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background: var(--surface);
+      animation: pm-up 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @keyframes pm-up {
+      from {
+        translate: 0 40px;
+      }
+    }
+
+    /* Bigger rows for fingers. */
+    .proj-menu :global(.pm-main) {
+      padding: 14px 12px;
+    }
   }
 </style>
