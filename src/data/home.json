@@ -21,11 +21,8 @@
           "href": "/games"
         },
         {
-          "label": "SaaS"
-        },
-        {
-          "label": "Web Apps",
-          "href": "/web-apps"
+          "label": "SaaS",
+          "href": "/saas"
         },
         {
           "label": "About",
@@ -97,7 +94,7 @@
           "meta": "TypeScript · FBX · GLB · Retargeting",
           "hue": 30,
           "icon": "/icons/scanimation.svg",
-          "href": "/web-apps#scanimation"
+          "href": "/saas#scanimation"
         },
         {
           "title": "PTFL-Builder",
@@ -106,7 +103,7 @@
           "meta": "Astro · TypeScript",
           "hue": 20,
           "icon": "/icons/ptfl.svg",
-          "href": "/web-apps#ptfl-builder"
+          "href": "/saas#ptfl-builder"
         },
         {
           "title": "You Alone",
