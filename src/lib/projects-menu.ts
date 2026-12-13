@@ -16,7 +16,7 @@ export const PROJECTS_MENU: Entry[] = [
         items: [
           { title: 'Sheru Bhai Simulator', sub: 'Android game', href: '/games#sheru-bhai-simulator', icon: '/icons/sheru.webp' },
           { title: 'Sheru Bhai Fighting', sub: 'Android game', href: '/games#sheru-bhai-fighting', icon: '/icons/fighting.webp' },
-          { title: 'You Alone', sub: 'Browser game', href: '/games#you-alone', icon: '/icons/youalone.webp' },
+          { title: 'You Alone', sub: 'Browser game', href: '/games#you-alone', icon: '/icons/youalone-moon.webp' },
           { title: 'Descend The Truth', sub: 'Browser game', href: '/games#descend-the-truth' },
         ],
       },
