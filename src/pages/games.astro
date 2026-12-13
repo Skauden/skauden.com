@@ -16,6 +16,10 @@ import fight2 from '../assets/games/fighting/2.webp';
 import fight3 from '../assets/games/fighting/3.webp';
 import aloneIcon from '../assets/games/you-alone/icon.webp';
 import alone1 from '../assets/games/you-alone/1.webp';
+import alone2 from '../assets/games/you-alone/2.webp';
+import alone3 from '../assets/games/you-alone/3.webp';
+import alone4 from '../assets/games/you-alone/4.webp';
+import alone5 from '../assets/games/you-alone/5.webp';
 
 // The games' WhatsApp channel (the same one for both games).
 const WHATSAPP = 'https://whatsapp.com/channel/0029Vb9Z6ObFSAtCOmPzcy1O';
@@ -91,7 +95,13 @@ const games: Game[] = [
     ],
     meta: ['Web browser', 'Three.js', 'TypeScript', 'Blender'],
     web: 'https://youalone.skauden.com',
-    shots: [{ src: alone1, alt: 'A survivor firing at zombies breaking through a boarded door under the moon' }],
+    shots: [
+      { src: alone1, alt: 'Day 2: inside the house with a pistol, the stairs and boarded windows ahead' },
+      { src: alone2, alt: 'Night 3: a pale zombie with glowing eyes right in front, more coming down the hall' },
+      { src: alone3, alt: 'Day 15: outside among dead trees and grey rocks, a glowing cave in the distance' },
+      { src: alone4, alt: 'Night 16: a crowd of zombies packed into the room, the SMG rifle raised' },
+      { src: alone5, alt: 'The main menu: solo, online multiplayer for up to 4 players and the leaderboard' },
+    ],
   },
   {
     // No icon or screenshots yet: the card shows text only, full width.
@@ -204,7 +214,7 @@ const full = Object.fromEntries(
               ))}
             </button>
             {g.shots.length > 1 && (
-            <div class="thumbs" role="group" aria-label={`${g.title} screenshots`}>
+            <div class="thumbs" role="group" aria-label={`${g.title} screenshots`} style={`--cols: ${Math.max(4, g.shots.length)}`}>
               {g.shots.map((s, i) => (
                 <button type="button" data-thumb={i} aria-label={`Screenshot ${i + 1}: ${s.alt}`} aria-pressed={i === 0 ? 'true' : 'false'}>
                   <Image src={s.src} alt="" width={240} />
@@ -586,7 +596,8 @@ const full = Object.fromEntries(
 
   .thumbs {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* 4 a row; a game with more screenshots gets one column each, so they stay on one row. */
+    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
     gap: 10px;
   }
 
