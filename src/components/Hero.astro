@@ -503,7 +503,7 @@ const addAttrs = (a: AddedItem) => {
         // Drawn inside the header next to the logo; this copy shows only on phones, above the headline.
         if (a.type === 'badge' && a.inHeader)
           return <div class={`add add-badge m-only ${extrasClasses('badge', a).join(' ')}`} style={`--k: ${a.size}; --m: ${mOrder(a)}`} set:html={badgeHtml(a)} />;
-        // A button with menu: "projects" opens the projects menu (Games / SaaS) instead of a link.
+        // A button with menu: "projects" opens the projects menu (Games / Apps) instead of a link.
         if (a.type === 'button' && a.menu === 'projects')
           return (
             <button {...addAttrs(a)} type="button" aria-haspopup="true" aria-expanded="false" aria-controls="proj-menu" data-proj-btn>
@@ -825,7 +825,7 @@ const addAttrs = (a: AddedItem) => {
   }
 </script>
 <script>
-  // "See my projects" menu: the button opens it under itself; Games and SaaS show their projects
+  // "See my projects" menu: the button opens it under itself; Games and Apps show their projects
   // in a panel on hover (or keyboard focus). Clicking outside, Escape or a link closes it.
   const projBtn = document.querySelector<HTMLButtonElement>('[data-proj-btn]');
   const projMenu = document.getElementById('proj-menu');
@@ -845,7 +845,7 @@ const addAttrs = (a: AddedItem) => {
       if (!open) projMenu.querySelectorAll('.pm-entry.is-open').forEach((x) => x.classList.remove('is-open'));
     };
     projBtn.addEventListener('click', () => setOpen(projMenu.hidden));
-    // Phones (and other screens without hover): tapping Games / SaaS opens its list under it
+    // Phones (and other screens without hover): tapping Games / Apps opens its list under it
     // instead of going to the page; "See all" at the bottom of the list goes to the page.
     const tapMode = matchMedia('(hover: none), (max-width: 1023px)');
     projMenu.querySelectorAll<HTMLElement>('.pm-entry').forEach((entry) => {
@@ -2987,7 +2987,7 @@ const addAttrs = (a: AddedItem) => {
     stroke-linejoin: round;
   }
 
-  /* The panel beside Games / SaaS. Its left padding bridges the gap, so the mouse can move
+  /* The panel beside Games / Apps. Its left padding bridges the gap, so the mouse can move
      across to it without the panel closing. */
   /* Lined up with the bottom of the menu and growing upward, so it stays on screen (the
      button sits low on the page). */

@@ -1,4 +1,4 @@
-// The menu that opens from the homepage's "See my projects" button: Games and SaaS, and on hover
+// The menu that opens from the homepage's "See my projects" button: Games and Apps, and on hover
 // a panel next to each with the projects on that page. Keep in step with src/pages/games.astro
 // and src/pages/saas.astro (the links jump to each project's section there).
 
@@ -23,7 +23,7 @@ export const PROJECTS_MENU: Entry[] = [
     ],
   },
   {
-    title: 'SaaS',
+    title: 'Apps',
     sub: 'Android apps and web apps',
     href: '/saas',
     groups: [
@@ -58,7 +58,7 @@ const itemHtml = (i: Item) =>
   `<span class="pm-icon">${i.icon ? `<img src="${esc(i.icon)}" alt="" width="32" height="32" decoding="async">` : esc(initials(i.title))}</span>` +
   `<span class="pm-text"><strong>${esc(i.title)}</strong><small>${esc(i.sub)}</small></span></a></li>`;
 
-/** The inside of the menu (a list of Games / SaaS, each with its hover panel). */
+/** The inside of the menu (a list of Games / Apps, each with its hover panel). */
 export function projectsMenuHtml() {
   return (
     '<ul class="pm-list" role="list">' +
@@ -66,7 +66,7 @@ export function projectsMenuHtml() {
       (e) =>
         `<li class="pm-entry"><a class="pm-main" href="${esc(e.href)}">` +
         `<span class="pm-text"><strong>${esc(e.title)}</strong><small>${esc(e.sub)}</small></span>${arrow}</a>` +
-        // More than one group (SaaS: Android Apps, Web Apps): side by side.
+        // More than one group (Apps: Android Apps, Web Apps): side by side.
         `<div class="pm-sub${e.groups.length > 1 ? ' pm-wide' : ''}"><div class="pm-cols">` +
         e.groups
           .map(
@@ -77,7 +77,7 @@ export function projectsMenuHtml() {
           )
           .join('') +
         '</div>' +
-        `<a class="pm-all" href="${esc(e.href)}">See all ${esc(e.title === 'SaaS' ? 'apps' : e.title.toLowerCase())}</a>` +
+        `<a class="pm-all" href="${esc(e.href)}">See all ${esc(e.title.toLowerCase())}</a>` +
         `</div></li>`,
     ).join('') +
     '</ul>'

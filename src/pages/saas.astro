@@ -7,7 +7,7 @@ import { BG_CSS, bgAttrs } from '../lib/backgrounds';
 import { tabs } from '../data/apps';
 ---
 
-<Layout title="SaaS — Skauden" description="Android apps and web apps by Skauden: Inpense, Chatspromo, Nulanote, Autosave Contact, PTFL-Builder and Scanimation.">
+<Layout title="Apps — Skauden" description="Android apps and web apps by Skauden: Inpense, Chatspromo, Nulanote, Autosave Contact, PTFL-Builder and Scanimation.">
   <div class="site-bg" aria-hidden="true" data-site-bg {...bgAttrs(settings.bg as any)}></div>
   <Fragment set:html={`<style>${BG_CSS}</style>`} />
 
@@ -15,7 +15,6 @@ import { tabs } from '../data/apps';
 
   <main id="main" tabindex="-1">
     <section class="intro">
-      <p class="eyebrow">SaaS</p>
       <h1>Apps by Skauden</h1>
       <p class="lead">Android apps for your phone and web apps that run right in your browser.</p>
       <div class="tabs" role="tablist" aria-label="Kind of app">
@@ -208,15 +207,6 @@ import { tabs } from '../data/apps';
   .intro {
     padding: clamp(48px, 9vh, 96px) 0 clamp(36px, 6vh, 64px);
     text-align: center;
-  }
-
-  .eyebrow {
-    margin: 0 0 14px;
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--accent);
   }
 
   h1 {
