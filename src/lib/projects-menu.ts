@@ -1,6 +1,6 @@
 // The menu that opens from the homepage's "See my projects" button: Games and Apps, and on hover
 // a panel next to each with the projects on that page. Keep in step with src/pages/games.astro
-// and src/pages/saas.astro (the links jump to each project's section there).
+// and src/pages/apps.astro (the links jump to each project's section there).
 
 type Item = { title: string; sub: string; href: string; icon?: string };
 type Group = { label?: string; href?: string; items: Item[] };
@@ -25,24 +25,24 @@ export const PROJECTS_MENU: Entry[] = [
   {
     title: 'Apps',
     sub: 'Android apps and web apps',
-    href: '/saas',
+    href: '/apps',
     groups: [
       {
         label: 'Android Apps',
-        href: '/saas#android-apps',
+        href: '/apps#android-apps',
         items: [
-          { title: 'Inpense', sub: 'Income and expense tracker', href: '/saas#inpense', icon: '/icons/inpense.webp' },
-          { title: 'Chatspromo', sub: 'WhatsApp group tools', href: '/saas#chatspromo', icon: '/icons/chatspromo.webp' },
-          { title: 'Nulanote', sub: 'Note-taking app', href: '/saas#nulanote', icon: '/icons/nulanote.webp' },
-          { title: 'Autosave Contact', sub: 'Saves WhatsApp numbers', href: '/saas#autosave-contact', icon: '/icons/autosave.webp' },
+          { title: 'Inpense', sub: 'Income and expense tracker', href: '/apps#inpense', icon: '/icons/inpense.webp' },
+          { title: 'Chatspromo', sub: 'WhatsApp group tools', href: '/apps#chatspromo', icon: '/icons/chatspromo.webp' },
+          { title: 'Nulanote', sub: 'Note-taking app', href: '/apps#nulanote', icon: '/icons/nulanote.webp' },
+          { title: 'Autosave Contact', sub: 'Saves WhatsApp numbers', href: '/apps#autosave-contact', icon: '/icons/autosave.webp' },
         ],
       },
       {
         label: 'Web Apps',
-        href: '/saas#web-apps',
+        href: '/apps#web-apps',
         items: [
-          { title: 'PTFL-Builder', sub: 'Portfolio website builder', href: '/saas#ptfl-builder', icon: '/icons/ptfl.svg' },
-          { title: 'Scanimation', sub: '3D animation viewer', href: '/saas#scanimation', icon: '/icons/scanimation.svg' },
+          { title: 'PTFL-Builder', sub: 'Portfolio website builder', href: '/apps#ptfl-builder', icon: '/icons/ptfl.svg' },
+          { title: 'Scanimation', sub: '3D animation viewer', href: '/apps#scanimation', icon: '/icons/scanimation.svg' },
         ],
       },
     ],

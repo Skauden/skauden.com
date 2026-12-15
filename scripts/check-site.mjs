@@ -1,5 +1,5 @@
 // Checks the built site (dist/) after `npm run build`. Run it with `npm run check`.
-// It looks at every page in the sitemap plus the 404 page and the old /web-apps address, and fails if:
+// It looks at every page in the sitemap, the 404 page and the old /web-apps and /saas addresses, and fails if:
 // - a page doesn't have exactly one <h1>, <main> and <title>
 // - an id is used twice on a page, or a button points (aria-controls) at an id that doesn't exist
 // - a link, picture or file on this site is missing, or a #part of a link doesn't exist on its page
@@ -16,9 +16,10 @@ const paths = [...read('dist/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map
 assert.ok(paths.length > 0, 'the sitemap lists no pages');
 
 const links = new Set();
-for (const path of [...paths, '/404.html', '/web-apps/']) {
+const forwards = ['/web-apps/', '/saas/'];
+for (const path of [...paths, '/404.html', ...forwards]) {
   const html = read(fileFor(path));
-  if (path !== '/web-apps/') {
+  if (!forwards.includes(path)) {
     for (const tag of ['h1', 'main', 'title']) {
       assert.equal(html.match(new RegExp(`<${tag}(?: |>)`, 'g'))?.length, 1, `${path}: needs exactly one <${tag}>`);
     }
@@ -37,4 +38,4 @@ for (const path of [...paths, '/404.html', '/web-apps/']) {
     if (url.hash) assert.ok(read(file).includes(`id="${url.hash.slice(1)}"`), `${path}: ${url.pathname}${url.hash} doesn't exist`);
   }
 }
-console.log(`OK: checked ${paths.length} pages, the 404 page, /web-apps and ${links.size} links on this site.`);
+console.log(`OK: checked ${paths.length} pages, the 404 page, /web-apps, /saas and ${links.size} links on this site.`);

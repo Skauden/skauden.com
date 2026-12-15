@@ -22,7 +22,7 @@
         },
         {
           "label": "Apps",
-          "href": "/saas"
+          "href": "/apps"
         },
         {
           "label": "About",
@@ -95,7 +95,7 @@
           "meta": "TypeScript · FBX · GLB · Retargeting",
           "hue": 30,
           "icon": "/icons/scanimation.svg",
-          "href": "/saas#scanimation"
+          "href": "/apps#scanimation"
         },
         {
           "title": "PTFL-Builder",
@@ -104,7 +104,7 @@
           "meta": "Astro · TypeScript",
           "hue": 20,
           "icon": "/icons/ptfl.svg",
-          "href": "/saas#ptfl-builder"
+          "href": "/apps#ptfl-builder"
         },
         {
           "title": "You Alone",
@@ -150,7 +150,7 @@
           "hue": 140,
           "icon": "/icons/chatspromo.webp",
           "badge": "Shipped",
-          "href": "/saas#chatspromo"
+          "href": "/apps#chatspromo"
         },
         {
           "title": "Nulanote",
@@ -170,7 +170,7 @@
           "hue": 200,
           "icon": "/icons/autosave.webp",
           "badge": "Shipped",
-          "href": "/saas#autosave-contact"
+          "href": "/apps#autosave-contact"
         }
       ],
       "noHint": true,

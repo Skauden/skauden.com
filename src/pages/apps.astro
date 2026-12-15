@@ -1,0 +1,530 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import settings from '../data/home.json';
+import { BG_CSS, bgAttrs } from '../lib/backgrounds';
+
+import { tabs } from '../data/apps';
+---
+
+<Layout title="Apps — Skauden" description="Android apps and web apps by Skauden: Inpense, Chatspromo, Nulanote, Autosave Contact, PTFL-Builder and Scanimation.">
+  <div class="site-bg" aria-hidden="true" data-site-bg {...bgAttrs(settings.bg as any)}></div>
+  <Fragment set:html={`<style>${BG_CSS}</style>`} />
+
+  <SiteHeader current="/apps" />
+
+  <main id="main" tabindex="-1">
+    <section class="intro">
+      <h1>Apps by Skauden</h1>
+      <p class="lead">Android apps for your phone and web apps that run right in your browser.</p>
+      <div class="tabs" role="tablist" aria-label="Kind of app">
+        {
+          tabs.map((t, i) => (
+            <button class="tab" type="button" role="tab" id={`tab-${t.id}`} aria-controls={t.id} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
+              {t.label}
+              <span class="count">{t.apps.length}</span>
+            </button>
+          ))
+        }
+      </div>
+    </section>
+
+    {
+      tabs.map((t, i) => (
+        <section class="panel" role="tabpanel" id={t.id} aria-labelledby={`tab-${t.id}`} hidden={i !== 0}>
+            <div class="apps">
+              {
+                t.apps.map((a) => (
+          <article class="app" id={a.id}>
+            <div class="head">
+              <img class="icon" src={a.icon} alt={`${a.title} app icon`} width="84" height="84" />
+              <div>
+                <p class="genre">{a.genre}</p>
+                <h2>
+                  {a.title}
+                  {a.badge && <span class="badge">{a.badge}</span>}
+                </h2>
+                <p class="subtitle">{a.subtitle}</p>
+              </div>
+            </div>
+            <p class="text">{a.text}</p>
+            <details>
+              <summary>Key features</summary>
+              <ul class="features">
+                {a.features.map((f) => <li>{f}</li>)}
+              </ul>
+            </details>
+            <ul class="meta" aria-label="Platform and tools">
+              {a.meta.map((m) => <li>{m}</li>)}
+            </ul>
+            {(a.link || a.play) && (
+              <div class="links">
+                {a.link && (
+                  <a class="btn play" href={a.link} target="_blank" rel="noopener">
+                    <span><small>{a.link.replace('https://', '')}</small>{a.linkLabel ?? 'Open the app'}</span>
+                    <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                  </a>
+                )}
+                {a.play && (
+                  <a class="btn play" href={a.play} target="_blank" rel="noopener">
+                    <svg class="gp" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 2.6a1.4 1.4 0 0 0-.7 1.2v16.4c0 .5.3 1 .7 1.2l9.3-9.4z" fill="#00d7fe" /><path d="M16.6 8.9 6.1 2.8a1.5 1.5 0 0 0-1.9-.2l9.3 9.4z" fill="#00f076" /><path d="M13.5 12l-9.3 9.4c.6.4 1.3.3 1.9-.1l10.5-6.1z" fill="#ff3a44" /><path d="M20.3 11 16.6 8.9 13.5 12l3.1 3.2 3.7-2.2c.8-.4.8-1.6 0-2z" fill="#ffd500" /></svg>
+                    <span><small>Get it on</small>Google Play</span>
+                    <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                  </a>
+                )}
+              </div>
+            )}
+          </article>
+        ))
+      }
+    </div>
+        </section>
+      ))
+    }
+  </main>
+
+  <footer class="foot">
+    <span>{settings.footer?.text ?? '© Skauden'}</span>
+    {settings.footer?.email && <a href={`mailto:${settings.footer.email}`}>{settings.footer.email}</a>}
+  </footer>
+</Layout>
+
+<script>
+  import { runBackgrounds } from '../lib/backgrounds';
+  runBackgrounds();
+
+  // Tabs: one panel shows at a time. The address remembers the open tab (/apps#web-apps), and a
+  // link to an app (/apps#scanimation, from the homepage cards) opens its tab and scrolls to it.
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('.tab')];
+  const panels = [...document.querySelectorAll<HTMLElement>('.panel')];
+  const show = (id: string, focus = false) => {
+    tabs.forEach((t) => {
+      const on = t.getAttribute('aria-controls') === id;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      if (on && focus) t.focus();
+    });
+    panels.forEach((p) => (p.hidden = p.id !== id));
+  };
+  const fromHash = () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (!id) return;
+    const target = document.getElementById(id);
+    const panel = target?.closest<HTMLElement>('.panel');
+    if (!panel) return;
+    show(panel.id);
+    // An app inside the panel: scroll to it now that it is visible.
+    if (target !== panel) requestAnimationFrame(() => target!.scrollIntoView({ block: 'start' }));
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => {
+      const id = t.getAttribute('aria-controls')!;
+      show(id);
+      history.replaceState(null, '', `#${id}`);
+    });
+    // Arrow keys move between tabs.
+    t.addEventListener('keydown', (e) => {
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      show(next.getAttribute('aria-controls')!, true);
+      history.replaceState(null, '', `#${next.getAttribute('aria-controls')}`);
+    });
+  });
+  fromHash();
+  addEventListener('hashchange', fromHash);
+</script>
+
+<style>
+  /* Same look as the Games page (src/pages/games.astro). */
+  /* ---------- tabs ---------- */
+  .tabs {
+    display: inline-flex;
+    gap: 4px;
+    margin-top: 32px;
+    padding: 4px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+  }
+
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 550;
+    color: var(--muted);
+    background: transparent;
+    cursor: pointer;
+    transition: color 0.2s, background-color 0.2s;
+  }
+
+  .tab:hover {
+    color: var(--text);
+  }
+
+  .tab[aria-selected='true'] {
+    color: var(--primary-ink);
+    background: var(--primary-bg);
+  }
+
+  .tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .count {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+
+  .panel {
+    scroll-margin-top: 72px;
+  }
+
+  .site-bg {
+    position: fixed;
+  }
+
+  main {
+    width: min(1180px, 100% - 2 * clamp(20px, 4vw, 56px));
+    margin: 0 auto;
+    padding-bottom: 40px;
+  }
+
+  /* ---------- intro ---------- */
+  .intro {
+    padding: clamp(48px, 9vh, 96px) 0 clamp(36px, 6vh, 64px);
+    text-align: center;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(40px, 6vw, 68px);
+    font-weight: 650;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .lead {
+    max-width: 520px;
+    margin: 18px auto 0;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  /* ---------- the app cards, side by side ---------- */
+  .apps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(20px, 3vw, 32px);
+    padding-bottom: clamp(40px, 7vh, 72px);
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(26px, 3vw, 36px);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    box-shadow: var(--shadow);
+    scroll-margin-top: 72px;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .icon {
+    width: 84px;
+    height: 84px;
+    flex: none;
+    border-radius: 20px;
+    box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.6);
+  }
+
+  .genre {
+    margin: 0 0 4px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* "Shipped" pill next to an app's name. */
+  .badge {
+    display: inline-block;
+    margin-left: 10px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    vertical-align: middle;
+    color: #4ade80;
+    background: rgba(74, 222, 128, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.25);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: clamp(26px, 2.6vw, 34px);
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+
+  .subtitle {
+    margin: 4px 0 0;
+    font-size: 15px;
+    color: var(--muted);
+  }
+
+  .text {
+    margin: 24px 0 0;
+    font-size: 16px;
+    line-height: 1.65;
+    color: color-mix(in srgb, var(--text) 82%, var(--muted));
+  }
+
+  /* "Key features": a fold-out list, closed until clicked. */
+  details {
+    margin-top: 12px;
+  }
+
+  summary {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    font-size: 15px;
+    font-weight: 540;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary::after {
+    content: '+';
+    font: 20px var(--font-mono);
+    color: var(--muted);
+  }
+
+  details[open] summary::after {
+    content: '−';
+  }
+
+  details .features {
+    margin-top: 6px;
+  }
+
+  .features {
+    display: grid;
+    gap: 10px;
+    margin: 22px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .features li {
+    position: relative;
+    padding-left: 26px;
+  }
+
+  /* A small tick in front of each feature. */
+  .features li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 0.3em;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+
+  /* The tick, in the accent colour. */
+  .features li::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 0.3em;
+    width: 14px;
+    height: 14px;
+    background: var(--accent);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 10px no-repeat;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 26px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .meta li {
+    padding: 5px 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
+  }
+
+  .meta li:first-child {
+    color: var(--text);
+  }
+
+  /* ---------- "Open the app" button (pushed to the bottom of the card) ---------- */
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 28px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 20px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    color: var(--text);
+    text-decoration: none;
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+  }
+
+  .btn:hover {
+    border-color: var(--text);
+    transform: translateY(-1px);
+  }
+
+  .btn span {
+    display: grid;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+
+  .btn small {
+    font-size: 11px;
+    font-weight: 450;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
+
+  .btn.play {
+    color: var(--primary-ink);
+    border-color: var(--primary-bg);
+    background: var(--primary-bg);
+  }
+
+  .btn.play small {
+    color: color-mix(in srgb, var(--primary-ink) 65%, transparent);
+  }
+
+  .btn.play:hover {
+    border-color: var(--primary-bg);
+    opacity: 0.92;
+  }
+
+  /* Arrow at the end of the button; it nudges right on hover. */
+  .btn .arrow {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    margin-left: 4px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: translate 0.2s;
+  }
+
+  /* Google Play logo in front of the label. */
+  .btn .gp {
+    width: 22px;
+    height: 22px;
+    flex: none;
+  }
+
+  .btn:hover .arrow {
+    translate: 3px 0;
+  }
+
+  /* ---------- footer ---------- */
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 20px;
+    width: min(1180px, 100% - 2 * clamp(20px, 4vw, 56px));
+    margin: 0 auto;
+    padding: 24px 0 32px;
+    border-top: 1px solid var(--border);
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .foot a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .foot a:hover {
+    color: var(--text);
+  }
+
+  /* ---------- phones and small tablets: one column ---------- */
+  @media (max-width: 1023px) {
+    .intro {
+      padding: 40px 0 32px;
+    }
+
+    .lead {
+      font-size: 16px;
+    }
+
+    .apps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+    }
+  }
+</style>

@@ -110,7 +110,7 @@ const webApps: App[] = [
 ];
 
 // The tabs, in order. The first one is open when the page loads (unless the address says
-// otherwise, e.g. /saas#web-apps or /saas#scanimation).
+// otherwise, e.g. /apps#web-apps or /apps#scanimation).
 export const tabs = [
   { id: 'android-apps', label: 'Android Apps', apps: androidApps },
   { id: 'web-apps', label: 'Web Apps', apps: webApps },
