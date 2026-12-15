@@ -149,7 +149,8 @@
           "meta": "Flutter · Dart · Kotlin",
           "hue": 140,
           "icon": "/icons/chatspromo.webp",
-          "badge": "Shipped"
+          "badge": "Shipped",
+          "href": "/saas#chatspromo"
         },
         {
           "title": "Nulanote",
@@ -168,7 +169,8 @@
           "meta": "Flutter · Dart · Kotlin",
           "hue": 200,
           "icon": "/icons/autosave.webp",
-          "badge": "Shipped"
+          "badge": "Shipped",
+          "href": "/saas#autosave-contact"
         }
       ],
       "noHint": true,

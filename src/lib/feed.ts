@@ -57,14 +57,6 @@ export type FeedData = {
   noFade?: boolean;
 };
 
-export const FEED_DEFAULT_CARDS: FeedCard[] = [
-  { title: 'Aurora', tag: 'Web app', text: 'A calm planner for your week, with focus timers built in.', badge: 'Live', stat: '2.4K users', meta: 'v1.4 · Astro · Web', hue: 220 },
-  { title: 'Pixel Run', tag: 'Game', text: 'One-thumb arcade runner with daily challenges.', badge: 'Beta', stat: '18K plays', meta: 'v0.9 · Godot · Android', hue: 280 },
-  { title: 'Ledger', tag: 'Android app', text: 'Offline budget tracker. No sign-up, no ads.', badge: 'Live', stat: '50K+ downloads · ★ 4.7', meta: 'v3.0 · Kotlin', hue: 150 },
-  { title: 'Statusly', tag: 'SaaS', text: 'Uptime checks with clean public status pages.', badge: 'New', stat: '300 sites', meta: 'v1.1 · Go · Redis', hue: 30 },
-  { title: 'Orbit', tag: 'Web game', text: 'Endless runner around tiny planets, right in the browser.', badge: 'Live', stat: '40K plays', meta: 'v1.0 · Phaser', hue: 190 },
-];
-
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const initials = (name: string) =>
   name
@@ -103,7 +95,8 @@ function cardHtml(c: FeedCard) {
 export const FEED_EDGE = 0.6;
 
 export function feedHtml(a: FeedData) {
-  const cards = a.cards?.length ? a.cards : FEED_DEFAULT_CARDS;
+  const cards = a.cards ?? [];
+  if (!cards.length) return '';
   const list = cards.map(cardHtml).join('');
   const head =
     a.text || !a.noHint

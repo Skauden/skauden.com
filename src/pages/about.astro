@@ -4,8 +4,7 @@ import SiteHeader from '../components/SiteHeader.astro';
 import settings from '../data/home.json';
 import { BG_CSS, bgAttrs } from '../lib/backgrounds';
 
-// About page. The text below is a first draft: change it freely.
-// Same look as the Games and Web Apps pages.
+// About page. Same look as the Games and Apps pages.
 
 const whatWeMake = [
   {
@@ -21,50 +20,50 @@ const whatWeMake = [
     label: 'See the web apps',
   },
   {
-    title: 'SaaS & mobile apps',
+    title: 'Android apps',
     text: 'Small, focused apps that solve one problem well: tracking expenses, taking notes and saving contacts, with more on the way.',
-    link: '',
-    label: '',
+    link: '/saas#android-apps',
+    label: 'See the Android apps',
   },
 ];
 
 const values = [
   { title: 'Simple first', text: 'Every app should be clear the moment you open it. No clutter, no long setup.' },
-  { title: 'Your data stays yours', text: 'Where we can, things run on your own device. No account needed and no files uploaded.' },
-  { title: 'Built step by step', text: 'We ship early, listen to players and users, and keep improving with every update.' },
+  { title: 'Your data stays yours', text: 'I favour on-device storage when it fits the project. Scanimation processes 3D files right in your browser.' },
+  { title: 'Built step by step', text: 'I share a working version early so you can try it and shape the next update.' },
 ];
 ---
 
-<Layout title="About — Skauden" description="Skauden is an independent studio making games, web apps and SaaS products.">
+<Layout title="About — Skauden" description="Meet the independent developer behind Skauden, from Android games to open-source tools and client apps.">
   <div class="site-bg" aria-hidden="true" data-site-bg {...bgAttrs(settings.bg as any)}></div>
   <Fragment set:html={`<style>${BG_CSS}</style>`} />
 
   <SiteHeader current="/about" />
 
-  <main>
+  <main id="main" tabindex="-1">
     <section class="intro">
       <p class="eyebrow">About</p>
-      <h1>Small studio,<br />big ideas.</h1>
+      <h1>Behind Skauden.</h1>
       <p class="lead">
-        Skauden is an independent studio that designs and builds games, web apps and SaaS products, from the first
-        sketch to the store page.
+        I’m the independent developer behind Skauden. I make Android apps, web tools and games for clients and for my
+        own projects.
       </p>
     </section>
 
     <section class="story card">
-      <h2>Our story</h2>
+      <h2>How I got started</h2>
       <p>
-        Skauden started with a simple wish: to make the kind of games and tools we would want to use ourselves. What began
-        as one Android game has grown into a set of games, browser apps and small products, all built in-house.
+        Skauden started with one Android game. My portfolio now includes Sheru Bhai Simulator, published on Google Play
+        by Wealthmize Private Limited, and PTFL-Builder, the visual editor I used to design this homepage.
       </p>
       <p>
-        We work on everything ourselves: the idea, the design, the code, the art and the updates after launch. That keeps
-        every project focused and lets us move fast when players and users ask for something new.
+        When you hire me, you work directly with the person writing the code. I can pick up an existing prototype, build
+        a new app or help maintain one after launch.
       </p>
     </section>
 
     <section class="block">
-      <h2 class="block-title">What we make</h2>
+      <h2 class="block-title">What I make</h2>
       <div class="grid">
         {
           whatWeMake.map((w) => (
@@ -84,7 +83,7 @@ const values = [
     </section>
 
     <section class="block">
-      <h2 class="block-title">How we work</h2>
+      <h2 class="block-title">How I work</h2>
       <div class="grid">
         {
           values.map((v) => (
@@ -99,13 +98,13 @@ const values = [
 
     <section class="contact card">
       <div>
-        <h2>Say hello</h2>
-        <p>Have an idea, a question or feedback on one of our apps? We read every message.</p>
+        <h2>Have a project in mind?</h2>
+        <p>Tell me what you want to build or where you’re stuck.</p>
       </div>
       {
         settings.footer?.email && (
           <a class="btn" href={`mailto:${settings.footer.email}`}>
-            {settings.footer.email}
+            Start a project
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </a>
         )

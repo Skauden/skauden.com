@@ -60,8 +60,12 @@ const style = [h?.fontSize ? `--hfs: ${h.fontSize}px` : '', h?.linkColor ? `--hl
       const t = e.target as Element;
       if (!hdr.contains(t) || t.closest('.hdr-links a')) setOpen(false);
     });
+    // Escape closes the menu and puts the keyboard focus back on the menu button.
     addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape' && hdr.classList.contains('is-open')) {
+        setOpen(false);
+        burger.focus();
+      }
     });
     matchMedia('(min-width: 1024px)').addEventListener('change', () => setOpen(false));
   }

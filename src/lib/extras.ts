@@ -97,7 +97,7 @@ export function runExtras() {
       const now = root.dataset.theme ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
       const next = now === 'light' ? 'dark' : 'light';
       root.dataset.theme = next;
-      localStorage.setItem('theme', next);
+      try { localStorage.setItem('theme', next); } catch { /* Private browsing can block saving */ }
       return;
     }
     const b = (e.target as Element).closest<HTMLElement>('[data-copy-email]');

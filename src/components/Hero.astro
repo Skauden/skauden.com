@@ -3,7 +3,6 @@
 // PTFL-Builder (Web Builder) tool and pasted in from its "Copy code" export.
 import { Image } from 'astro:assets';
 import { ICONS } from '../lib/icons';
-import ProjectFeed from './ProjectFeed.astro';
 import { LAYERS, layerOrder } from './layers';
 import { headerHtml, iconSvg, type HeaderData } from '../lib/icons';
 import { feedHtml, feedStyleVars, feedClasses, type FeedData } from '../lib/feed';
@@ -399,7 +398,7 @@ const addAttrs = (a: AddedItem) => {
 };
 ---
 
-<main style={vars} data-hero data-design-w={design.w} data-design-h={design.h}>
+<main id="main" tabindex="-1" style={vars} data-hero data-design-w={design.w} data-design-h={design.h}>
   {/* Page background (theme lab): a pattern or soft light behind everything. */}
   <div class="site-bg" aria-hidden="true" data-site-bg {...bgScaled}></div>
   <Fragment set:html={`<style>${BG_CSS}</style>`} />
@@ -481,12 +480,6 @@ const addAttrs = (a: AddedItem) => {
       </div>
     </div>
   </div>
-
-  {!layout.cards?.hidden && (
-    <aside class="projects lay" data-cards {...lay('cards')}>
-      <ProjectFeed />
-    </aside>
-  )}
 
   <div class="bottom">
     <ul class="socials lay" {...lay('socials')}>
@@ -641,8 +634,12 @@ const addAttrs = (a: AddedItem) => {
         const t = e.target as Element;
         if (!hdr.contains(t) || t.closest('.hdr-links a')) setOpen(false);
       });
+      // Escape closes the menu and puts the keyboard focus back on the menu button.
       addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') setOpen(false);
+        if (e.key === 'Escape' && hdr.classList.contains('is-open')) {
+          setOpen(false);
+          burger.focus();
+        }
       });
       matchMedia('(min-width: 1024px)').addEventListener('change', () => setOpen(false));
     }
@@ -1300,15 +1297,6 @@ const addAttrs = (a: AddedItem) => {
 
   .btn-secondary:hover {
     background: var(--elevated);
-  }
-
-  /* Right column: auto-scrolling project cards. */
-  .projects {
-    position: absolute;
-    top: calc(52px + clamp(20px, 4cqh, 40px));
-    right: var(--cards-right, 6cqw);
-    bottom: clamp(20px, 4cqh, 36px);
-    width: var(--cards-w, 360px);
   }
 
   /* Bottom centre: icons on top, email as a small footer line at the very bottom. */

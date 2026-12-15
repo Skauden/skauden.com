@@ -167,7 +167,7 @@ const github = 'https://github.com/Skauden';
         case 'theme': {
           const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
           document.documentElement.dataset.theme = next;
-          localStorage.setItem('theme', next);
+          try { localStorage.setItem('theme', next); } catch { /* Private browsing can block saving */ }
           break;
         }
       }

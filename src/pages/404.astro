@@ -1,10 +1,145 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import settings from '../data/home.json';
+import { BG_CSS, bgAttrs } from '../lib/backgrounds';
+
+// Shown for any address that doesn't exist. Points visitors back to the work.
+const email = settings.footer?.email;
+const links = [
+  { label: 'Explore apps', href: '/saas' },
+  { label: 'Browse games', href: '/games' },
+  { label: 'About me', href: '/about' },
+  ...(email ? [{ label: 'Get in touch', href: `mailto:${email}` }] : []),
+];
 ---
 
-<Layout title="Page not found — Skauden" description="This page does not exist.">
-  <main>
-    <h1>404</h1>
-    <p>This page doesn't exist. <a href="/">Go to the homepage</a></p>
+<Layout title="Page not found — Skauden" description="The link may be out of date. Try the homepage or browse my work." noindex>
+  <div class="site-bg" aria-hidden="true" data-site-bg {...bgAttrs(settings.bg as any)}></div>
+  <Fragment set:html={`<style>${BG_CSS}</style>`} />
+
+  <SiteHeader />
+
+  <main id="main" tabindex="-1">
+    <section class="intro">
+      <p class="eyebrow">404</p>
+      <h1>Page not found.</h1>
+      <p class="lead">The link may be out of date. Try the homepage or browse my work below.</p>
+      <a class="btn" href="/">
+        Go home
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </a>
+    </section>
+
+    <nav class="links" aria-label="Suggested pages">
+      {links.map((l) => <a href={l.href}>{l.label} <span aria-hidden="true">↗</span></a>)}
+    </nav>
   </main>
 </Layout>
+
+<script>
+  import { runBackgrounds } from '../lib/backgrounds';
+  runBackgrounds();
+</script>
+
+<style>
+  .site-bg {
+    position: fixed;
+  }
+
+  main {
+    width: min(720px, 100% - 2 * clamp(20px, 4vw, 56px));
+    margin: 0 auto;
+    padding-bottom: clamp(40px, 7vh, 72px);
+  }
+
+  .intro {
+    padding: clamp(48px, 9vh, 96px) 0 clamp(32px, 5vh, 48px);
+    text-align: center;
+  }
+
+  .eyebrow {
+    margin: 0 0 14px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(40px, 6vw, 68px);
+    font-weight: 650;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .lead {
+    max-width: 520px;
+    margin: 18px auto 28px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 0 20px;
+    border: 1px solid var(--primary-bg);
+    border-radius: 12px;
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--primary-ink);
+    text-decoration: none;
+    background: var(--primary-bg);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+
+  .btn:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+  }
+
+  .btn svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .links {
+    display: grid;
+  }
+
+  .links a {
+    display: flex;
+    justify-content: space-between;
+    padding: 20px 4px;
+    border-bottom: 1px solid var(--border-strong);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .links a:first-child {
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .links a span {
+    color: var(--muted);
+    transition: translate 0.2s, color 0.2s;
+  }
+
+  .links a:hover span {
+    color: var(--text);
+    translate: 3px -3px;
+  }
+</style>

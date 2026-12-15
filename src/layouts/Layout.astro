@@ -9,15 +9,19 @@ interface Props {
   description?: string;
   /** Lock the page to one screen with no scrolling (home page). */
   fit?: boolean;
+  /** Keep the page out of search results (the 404 page). */
+  noindex?: boolean;
 }
 
 const {
   title = 'Skauden',
   description = 'Indie developer building games, Android apps and SaaS tools.',
   fit = false,
+  noindex = false,
 } = Astro.props;
 
-const canonical = new URL(Astro.url.pathname, Astro.site);
+// Pages are served with a slash at the end (/games/), so that is the address search engines get.
+const canonical = new URL(Astro.url.pathname.replace(/\/?$/, '/'), Astro.site);
 ---
 
 <!DOCTYPE html>
@@ -30,7 +34,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
 
     <!-- Link previews (when the address is shared in chats and social apps). -->
     <meta property="og:type" content="website" />
@@ -42,13 +46,18 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <script is:inline>
       // Set the theme before first paint so there is no flash.
       (function () {
-        var saved = localStorage.getItem('theme');
+        // Private browsing can block saved settings: then just follow the system theme.
+        var saved;
+        try { saved = localStorage.getItem('theme'); } catch (e) {}
+        if (saved !== 'light' && saved !== 'dark') saved = null;
         var theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
         document.documentElement.dataset.theme = theme;
       })();
     </script>
   </head>
   <body class:list={{ fit }}>
+    <!-- Keyboard users: the first Tab shows this link, which jumps past the menu. -->
+    <a class="skip" href="#main">Skip to content</a>
     <slot />
     <ContextMenu />
     <ConsoleHello />
@@ -148,6 +157,26 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       overflow: visible;
       display: block;
     }
+  }
+
+  .skip {
+    position: fixed;
+    top: 10px;
+    left: 12px;
+    z-index: 9999;
+    padding: 12px 18px;
+    border-radius: 12px;
+    color: var(--primary-ink);
+    background: var(--primary-bg);
+    transform: translateY(-160%);
+  }
+
+  .skip:focus {
+    transform: none;
+  }
+
+  main:focus {
+    outline: none;
   }
 
   ::selection {

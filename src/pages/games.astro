@@ -137,7 +137,7 @@ const full = Object.fromEntries(
 
   <SiteHeader current="/games" />
 
-  <main>
+  <main id="main" tabindex="-1">
     <section class="intro">
       <p class="eyebrow">Games</p>
       <h1>Games by Skauden</h1>
@@ -231,6 +231,11 @@ const full = Object.fromEntries(
 
   <dialog class="viewer" aria-label="Screenshot">
     <img alt="" />
+    <div class="viewer-controls">
+      <button type="button" data-prev aria-label="Previous screenshot">←</button>
+      <output aria-live="polite"></output>
+      <button type="button" data-next aria-label="Next screenshot">→</button>
+    </div>
     <button type="button" class="close" aria-label="Close">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
     </button>
@@ -246,29 +251,53 @@ const full = Object.fromEntries(
   import { runBackgrounds } from '../lib/backgrounds';
   runBackgrounds();
 
-  // Screenshots: a small picture swaps the big one; the big one opens full size.
+  // Screenshots: a small picture swaps the big one; the big one opens full size in the viewer,
+  // which has previous / next buttons, a "2 / 4" count, arrow keys and swiping.
   const viewer = document.querySelector<HTMLDialogElement>('.viewer')!;
   const viewerImg = viewer.querySelector('img')!;
+  const counter = viewer.querySelector('output')!;
+  // Moves through the screenshots of the game that is open in the viewer.
+  let move = (_step: number) => {};
   document.querySelectorAll<HTMLElement>('[data-shots]').forEach((box) => {
     const big = [...box.querySelectorAll<HTMLImageElement>('.main img')];
     const thumbs = [...box.querySelectorAll<HTMLButtonElement>('[data-thumb]')];
-    thumbs.forEach((t, i) =>
-      t.addEventListener('click', () => {
-        big.forEach((b, j) => (b.hidden = j !== i));
-        thumbs.forEach((o, j) => o.setAttribute('aria-pressed', String(j === i)));
-      }),
-    );
-    box.querySelector('[data-open]')?.addEventListener('click', () => {
-      const shown = big.find((b) => !b.hidden) ?? big[0];
+    let current = 0;
+    const show = (index: number) => {
+      current = (index + big.length) % big.length;
+      big.forEach((b, j) => (b.hidden = j !== current));
+      thumbs.forEach((o, j) => o.setAttribute('aria-pressed', String(j === current)));
+      if (!viewer.open) return;
+      const shown = big[current];
       viewerImg.src = shown.dataset.full ?? shown.currentSrc;
       viewerImg.alt = shown.alt;
+      counter.textContent = `${current + 1} / ${big.length}`;
+    };
+    thumbs.forEach((t, i) => t.addEventListener('click', () => show(i)));
+    box.querySelector('[data-open]')?.addEventListener('click', () => {
+      move = (step) => show(current + step);
       viewer.showModal();
+      show(current);
     });
   });
   viewer.querySelector('.close')?.addEventListener('click', () => viewer.close());
+  viewer.querySelector('[data-prev]')?.addEventListener('click', () => move(-1));
+  viewer.querySelector('[data-next]')?.addEventListener('click', () => move(1));
+  viewer.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') move(1);
+    if (e.key === 'ArrowLeft') move(-1);
+  });
   // A click on the dark area round the picture closes it too.
   viewer.addEventListener('click', (e) => {
     if (e.target === viewer) viewer.close();
+  });
+  // Swipe left / right on the picture (touch screens).
+  let touchX: number | undefined;
+  viewerImg.addEventListener('touchstart', (e) => (touchX = e.touches.length === 1 ? e.touches[0].clientX : undefined), { passive: true });
+  viewerImg.addEventListener('touchend', (e) => {
+    if (touchX === undefined) return;
+    const d = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(d) > 48) move(d < 0 ? 1 : -1);
+    touchX = undefined;
   });
 </script>
 
@@ -650,8 +679,34 @@ const full = Object.fromEntries(
     display: block;
     width: 100%;
     height: auto;
-    max-height: 94dvh;
+    max-height: calc(94dvh - 64px);
     object-fit: contain;
+  }
+
+  /* Previous / next buttons and the "2 / 4" count under the picture. */
+  .viewer-controls {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    font: 14px var(--font-mono);
+    color: var(--text);
+  }
+
+  .viewer-controls button {
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    color: var(--text);
+    background: var(--elevated);
+    font: 22px var(--font-sans);
+    cursor: pointer;
+  }
+
+  .viewer-controls button:hover {
+    border-color: var(--text);
   }
 
   .close {
