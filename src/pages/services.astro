@@ -1,0 +1,269 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import settings from '../data/home.json';
+import { BG_CSS, bgAttrs } from '../lib/backgrounds';
+
+// Services page: what Skauden builds. Each service can show one real project as proof
+// (example = a link on this site and the project's icon in public/icons).
+const services = [
+  {
+    title: 'Android apps',
+    text: 'Apps built in Flutter and Kotlin, from the first screen to the Google Play listing. Offline storage, native Android features and clean, simple design.',
+    example: { label: 'Chatspromo', href: '/apps#chatspromo', icon: '/icons/chatspromo.webp' },
+  },
+  {
+    title: 'Web apps & tools',
+    text: 'Tools that run in the browser with nothing to install. Fast, private by default and built to keep working for years.',
+    example: { label: 'Scanimation', href: '/apps#scanimation', icon: '/icons/scanimation.svg' },
+  },
+  {
+    title: 'Games',
+    text: 'Android and browser games, from a playable prototype to a finished release. Unity, Three.js, 3D art and everything in between.',
+    example: { label: 'Sheru Bhai Simulator', href: '/games#sheru-bhai-simulator', icon: '/icons/sheru.webp' },
+  },
+  {
+    title: 'Automation',
+    text: 'Small tools that take repetitive work off your hands: saving contacts, sending messages, turning spreadsheets into reports.',
+    example: { label: 'Autosave Contact', href: '/apps#autosave-contact', icon: '/icons/autosave.webp' },
+  },
+  {
+    title: 'Fixes & updates',
+    text: 'An app that is broken, slow or unfinished. I find the problem, fix it and keep it running after launch.',
+  },
+];
+
+const email = settings.footer?.email;
+---
+
+<Layout title="Services — Skauden" description="What Skauden builds: Android apps, web apps and tools, games, automation, and fixes for existing apps.">
+  <div class="site-bg" aria-hidden="true" data-site-bg {...bgAttrs(settings.bg as any)}></div>
+  <Fragment set:html={`<style>${BG_CSS}</style>`} />
+
+  <SiteHeader current="/services" />
+
+  <main id="main" tabindex="-1">
+    <section class="intro">
+      <p class="eyebrow">Services</p>
+      <h1>What I build.</h1>
+      <p class="lead">Apps, games and web tools, from the first idea to the release. One developer, start to finish.</p>
+    </section>
+
+    <ol class="list">
+      {
+        services.map((s, i) => (
+          <li class="card">
+            <span class="num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            <div>
+              <h2>{s.title}</h2>
+              <p>{s.text}</p>
+              {s.example && (
+                <a class="example" href={s.example.href}>
+                  <img src={s.example.icon} alt="" width="22" height="22" />
+                  See {s.example.label}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                </a>
+              )}
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    {/* Bottom of the page: a short line and a button that opens an email. */}
+    {
+      email && (
+        <aside class="cta">
+          <h2>Have something in mind?</h2>
+          <a href={`mailto:${email}?subject=Project`}>
+            Start a project <span aria-hidden="true">→</span>
+          </a>
+        </aside>
+      )
+    }
+  </main>
+
+  <footer class="foot">
+    <span>{settings.footer?.text ?? '© Skauden'}</span>
+    {email && <a href={`mailto:${email}`}>{email}</a>}
+  </footer>
+</Layout>
+
+<script>
+  import { runBackgrounds } from '../lib/backgrounds';
+  runBackgrounds();
+</script>
+
+<style>
+  .site-bg {
+    position: fixed;
+  }
+
+  main {
+    width: min(980px, 100% - 2 * clamp(20px, 4vw, 56px));
+    margin: 0 auto;
+    padding-bottom: clamp(40px, 7vh, 72px);
+  }
+
+  /* ---------- intro ---------- */
+  .intro {
+    padding: clamp(48px, 9vh, 96px) 0 clamp(36px, 6vh, 64px);
+    text-align: center;
+  }
+
+  .eyebrow {
+    margin: 0 0 14px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(40px, 6vw, 68px);
+    font-weight: 650;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .lead {
+    max-width: 560px;
+    margin: 18px auto 0;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  /* ---------- services ---------- */
+  .list {
+    display: grid;
+    gap: clamp(14px, 2vw, 20px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: clamp(16px, 2.4vw, 32px);
+    padding: clamp(22px, 3vw, 32px);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    box-shadow: var(--shadow);
+  }
+
+  .num {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 2.2;
+    color: var(--muted);
+  }
+
+  .card h2 {
+    margin: 0;
+    font-size: clamp(21px, 2.2vw, 26px);
+    font-weight: 620;
+    letter-spacing: -0.025em;
+  }
+
+  .card p {
+    max-width: 62ch;
+    margin: 10px 0 0;
+    font-size: 15.5px;
+    line-height: 1.65;
+    color: color-mix(in srgb, var(--text) 82%, var(--muted));
+  }
+
+  .example {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 16px;
+    font-size: 14.5px;
+    font-weight: 550;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .example img {
+    border-radius: 6px;
+  }
+
+  .example svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: translate 0.2s;
+  }
+
+  .example:hover svg {
+    translate: 3px 0;
+  }
+
+  /* ---------- "Start a project" box at the bottom ---------- */
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: clamp(40px, 7vh, 72px);
+    padding: 30px 0 0;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .cta h2 {
+    margin: 0;
+    font-size: clamp(23px, 3vw, 34px);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+  }
+
+  .cta a {
+    display: inline-flex;
+    gap: 14px;
+    padding: 13px 20px;
+    border-radius: 32px;
+    font-size: 15px;
+    font-weight: 550;
+    color: var(--primary-ink);
+    text-decoration: none;
+    background: var(--primary-bg);
+    transition: opacity 0.2s;
+  }
+
+  .cta a:hover {
+    opacity: 0.86;
+  }
+
+  /* ---------- footer ---------- */
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 20px;
+    width: min(1180px, 100% - 2 * clamp(20px, 4vw, 56px));
+    margin: 0 auto;
+    padding: 24px 0 32px;
+    border-top: 1px solid var(--border);
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .foot a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .foot a:hover {
+    color: var(--text);
+  }
+</style>

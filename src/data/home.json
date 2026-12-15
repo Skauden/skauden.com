@@ -25,6 +25,10 @@
           "href": "/apps"
         },
         {
+          "label": "Services",
+          "href": "/services"
+        },
+        {
           "label": "About",
           "href": "/about"
         }
@@ -208,7 +212,7 @@
       "y": 66.3,
       "wrap": 480,
       "lineHeight": 1.6,
-      "text": "Building apps, games and web tools. Creator of Sheru Bhai on Google Play.",
+      "text": "Building apps, games and web tools. Creator of Sheru Bhai, played by 100K+ on Google Play.",
       "id": "xyngi3l1b"
     },
     {
@@ -375,7 +379,7 @@
   },
   "texts": {
     "headline": "Indie\nDeveloper.",
-    "description": "Building apps, games and web tools. Creator of Sheru Bhai on Google Play.",
+    "description": "Building apps, games and web tools. Creator of Sheru Bhai, played by 100K+ on Google Play.",
     "available": "Available for projects",
     "primaryButton": "Get in touch",
     "secondaryButton": "See my projects",
