@@ -81,12 +81,12 @@ import { tabs } from '../data/apps';
         </section>
       ))
     }
-    {/* Bottom of the page: a short line and a button that opens an email. */}
+    {/* Bottom of the page: a short line and a button to the contact form. */}
     {
       settings.footer?.email && (
         <aside class="cta">
           <h2>Have an app in mind?</h2>
-          <a href={`mailto:${settings.footer.email}?subject=App%20project`}>
+          <a href="/contact">
             Start a project <span aria-hidden="true">→</span>
           </a>
         </aside>

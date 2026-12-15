@@ -3,36 +3,9 @@ import Layout from '../layouts/Layout.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import settings from '../data/home.json';
 import { BG_CSS, bgAttrs } from '../lib/backgrounds';
+import { services } from '../data/services';
 
-// Services page: what Skauden builds. Each service can show one real project as proof
-// (example = a link on this site and the project's icon in public/icons).
-const services = [
-  {
-    title: 'Android apps',
-    text: 'Apps built in Flutter and Kotlin, from the first screen to the Google Play listing. Offline storage, native Android features and clean, simple design.',
-    example: { label: 'Chatspromo', href: '/apps#chatspromo', icon: '/icons/chatspromo.webp' },
-  },
-  {
-    title: 'Web apps & tools',
-    text: 'Tools that run in the browser with nothing to install. Fast, private by default and built to keep working for years.',
-    example: { label: 'Scanimation', href: '/apps#scanimation', icon: '/icons/scanimation.svg' },
-  },
-  {
-    title: 'Games',
-    text: 'Android and browser games, from a playable prototype to a finished release. Unity, Three.js, 3D art and everything in between.',
-    example: { label: 'Sheru Bhai Simulator', href: '/games#sheru-bhai-simulator', icon: '/icons/sheru.webp' },
-  },
-  {
-    title: 'Automation',
-    text: 'Small tools that take repetitive work off your hands: saving contacts, sending messages, turning spreadsheets into reports.',
-    example: { label: 'Autosave Contact', href: '/apps#autosave-contact', icon: '/icons/autosave.webp' },
-  },
-  {
-    title: 'Fixes & updates',
-    text: 'An app that is broken, slow or unfinished. I find the problem, fix it and keep it running after launch.',
-  },
-];
-
+// Services page: what Skauden builds. The list lives in src/data/services.ts.
 const email = settings.footer?.email;
 ---
 
@@ -70,12 +43,12 @@ const email = settings.footer?.email;
       }
     </ol>
 
-    {/* Bottom of the page: a short line and a button that opens an email. */}
+    {/* Bottom of the page: a short line and a button to the contact form. */}
     {
       email && (
         <aside class="cta">
           <h2>Have something in mind?</h2>
-          <a href={`mailto:${email}?subject=Project`}>
+          <a href="/contact">
             Start a project <span aria-hidden="true">→</span>
           </a>
         </aside>

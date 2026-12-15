@@ -1,0 +1,373 @@
+---
+import Layout from '../layouts/Layout.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import settings from '../data/home.json';
+import { BG_CSS, bgAttrs } from '../lib/backgrounds';
+import { services } from '../data/services';
+
+// Contact page. The form is sent to /api/contact (worker/index.js), which emails it to
+// hello@skauden.com with the visitor's address as "reply to". If sending fails, the page
+// offers the plain email address instead. A link like /contact?type=games picks the project type.
+const email = settings.footer?.email ?? 'hello@skauden.com';
+---
+
+<Layout title="Contact — Skauden" description="Tell me about your app, game or tool. I reply from hello@skauden.com.">
+  <div class="site-bg" aria-hidden="true" data-site-bg {...bgAttrs(settings.bg as any)}></div>
+  <Fragment set:html={`<style>${BG_CSS}</style>`} />
+
+  <SiteHeader current="/contact" />
+
+  <main id="main" tabindex="-1">
+    <section class="intro">
+      <p class="eyebrow">Contact</p>
+      <h1>Let’s talk.</h1>
+      <p class="lead">Tell me what you want to build. I read every message and reply from <a href={`mailto:${email}`}>{email}</a>.</p>
+    </section>
+
+    <div class="card">
+      <form id="contact" novalidate>
+        {/* Hidden from people; bots fill it in, and the server then ignores the message. */}
+        <input class="trap" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+        <div class="pair">
+          <label>
+            Your name
+            <input name="name" required maxlength="70" autocomplete="name" placeholder="Full name" />
+          </label>
+          <label>
+            Email address
+            <input name="email" type="email" required maxlength="120" autocomplete="email" placeholder="you@example.com" />
+          </label>
+        </div>
+
+        <div class="pair">
+          <label>
+            Project type
+            <select name="type">
+              <option value="">Not sure yet</option>
+              {services.map((s) => <option value={s.id}>{s.title}</option>)}
+              <option value="other">Something else</option>
+            </select>
+          </label>
+          <label>
+            <span>Budget <small>(optional)</small></span>
+            <input name="budget" maxlength="60" placeholder="Amount and currency" />
+          </label>
+        </div>
+
+        <label>
+          <span class="row">Message <small id="count" aria-hidden="true">0 / 2000</small></span>
+          <textarea name="message" required rows="6" maxlength="2000" placeholder="What should it do? Share any links, existing work or a target date."></textarea>
+        </label>
+
+        <p class="status" role="status" aria-live="polite"></p>
+
+        <button class="btn" type="submit">
+          <span>Send message</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </button>
+      </form>
+
+      <div class="done" id="done" hidden>
+        <h2 tabindex="-1">Message sent.</h2>
+        <p>Thanks. I’ll reply to the email address you gave.</p>
+        <a class="btn" href="/">
+          Back home
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>{settings.footer?.text ?? '© Skauden'}</span>
+    <a href={`mailto:${email}`}>{email}</a>
+  </footer>
+</Layout>
+
+<script define:vars={{ email }}>
+  window.__contactEmail = email;
+</script>
+
+<script>
+  import { runBackgrounds } from '../lib/backgrounds';
+  runBackgrounds();
+
+  const form = document.querySelector<HTMLFormElement>('#contact')!;
+  const done = document.querySelector<HTMLElement>('#done')!;
+  const status = form.querySelector<HTMLElement>('.status')!;
+  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const message = form.querySelector<HTMLTextAreaElement>('textarea')!;
+  const count = document.querySelector<HTMLElement>('#count')!;
+  const email = (window as any).__contactEmail as string;
+
+  // /contact?type=games picks "Games" in the list.
+  const type = new URLSearchParams(location.search).get('type');
+  const select = form.querySelector<HTMLSelectElement>('select')!;
+  if (type && [...select.options].some((o) => o.value === type)) select.value = type;
+
+  message.addEventListener('input', () => (count.textContent = `${message.value.length} / 2000`));
+
+  const say = (text: string, html = false) => {
+    if (html) status.innerHTML = text;
+    else status.textContent = text;
+  };
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    // The browser's own checks (required fields, a real-looking email), with its own messages.
+    if (!form.reportValidity()) return;
+
+    const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    button.disabled = true;
+    say('Sending…');
+
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 20000);
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        signal: stop.signal,
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      form.hidden = true;
+      done.hidden = false;
+      done.querySelector('h2')!.focus();
+    } catch (err) {
+      // Keep what they wrote, and offer the plain email address instead.
+      const busy = err instanceof Error && err.message === '429';
+      say(
+        (busy ? 'Too many messages in a short time. ' : 'Your message couldn’t be sent right now. ') +
+          `Please try again in a minute, or email me at <a href="mailto:${email}">${email}</a>.`,
+        true,
+      );
+      button.disabled = false;
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+</script>
+
+<style>
+  .site-bg {
+    position: fixed;
+  }
+
+  main {
+    width: min(760px, 100% - 2 * clamp(20px, 4vw, 56px));
+    margin: 0 auto;
+    padding-bottom: clamp(40px, 7vh, 72px);
+  }
+
+  /* ---------- intro ---------- */
+  .intro {
+    padding: clamp(48px, 9vh, 96px) 0 clamp(32px, 5vh, 48px);
+    text-align: center;
+  }
+
+  .eyebrow {
+    margin: 0 0 14px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(40px, 6vw, 68px);
+    font-weight: 650;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .lead {
+    max-width: 520px;
+    margin: 18px auto 0;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .lead a,
+  .status :global(a) {
+    color: var(--text);
+    text-underline-offset: 4px;
+  }
+
+  /* ---------- form ---------- */
+  .card {
+    padding: clamp(22px, 3.5vw, 36px);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    box-shadow: var(--shadow);
+  }
+
+  form:not([hidden]),
+  .done:not([hidden]) {
+    display: grid;
+    gap: 18px;
+  }
+
+  .trap {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+
+  label {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 550;
+  }
+
+  label small {
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  #count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    font: 400 15.5px/1.45 var(--font-sans);
+    color: var(--text);
+    background: var(--bg);
+    transition: border-color 0.2s;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--muted);
+    outline: none;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  .status {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--text);
+  }
+
+  .status:empty {
+    display: none;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 10px;
+    height: 50px;
+    padding: 0 22px;
+    border: 1px solid var(--primary-bg);
+    border-radius: 12px;
+    font: 600 15.5px var(--font-sans);
+    color: var(--primary-ink);
+    text-decoration: none;
+    background: var(--primary-bg);
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+
+  .btn:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+  }
+
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+    transform: none;
+  }
+
+  .btn svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .done h2 {
+    margin: 0;
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    outline: none;
+  }
+
+  .done p {
+    margin: 0;
+    font-size: 16px;
+    color: var(--muted);
+  }
+
+  /* ---------- footer ---------- */
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 20px;
+    width: min(1180px, 100% - 2 * clamp(20px, 4vw, 56px));
+    margin: 0 auto;
+    padding: 24px 0 32px;
+    border-top: 1px solid var(--border);
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  .foot a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .foot a:hover {
+    color: var(--text);
+  }
+
+  @media (max-width: 640px) {
+    .pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

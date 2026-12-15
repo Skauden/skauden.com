@@ -111,12 +111,12 @@ const full = Object.fromEntries(
         </article>
       ))
     }
-    {/* Bottom of the page: a short line and a button that opens an email. */}
+    {/* Bottom of the page: a short line and a button to the contact form. */}
     {
       settings.footer?.email && (
         <aside class="cta">
           <h2>Need a playable prototype?</h2>
-          <a href={`mailto:${settings.footer.email}?subject=Game%20project`}>
+          <a href="/contact?type=games">
             Start a project <span aria-hidden="true">→</span>
           </a>
         </aside>
