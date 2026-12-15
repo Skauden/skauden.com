@@ -2,12 +2,14 @@
 // /api/* addresses, which come here first (see "run_worker_first" in wrangler.jsonc).
 //
 // POST /api/contact: the contact form (src/pages/contact.astro). Checks the message and emails it
-// to hello@skauden.com from enquiries@skauden.com, with the visitor's address as "reply to".
-// Needs in Cloudflare: Email Service sending turned on for skauden.com, and hello@skauden.com
-// verified as a destination address (bindings CONTACT_EMAIL and CONTACT_LIMIT in wrangler.jsonc).
+// from enquiries@skauden.com to the inbox in the secret CONTACT_TO, with the visitor's address as
+// "reply to". Needs in Cloudflare:
+// - Email Service sending turned on for skauden.com (Compute > Email Service > Email Sending),
+// - the secret CONTACT_TO (Worker > Settings > Variables and Secrets): a verified destination
+//   address (Email Routing > Destination addresses). It is kept out of the code on purpose.
+// Bindings CONTACT_EMAIL and CONTACT_LIMIT are in wrangler.jsonc.
 import { services } from '../src/data/services.ts';
 
-const TO = 'hello@skauden.com';
 const FROM = { name: 'Skauden website', email: 'enquiries@skauden.com' };
 
 // Project types the form may send (the value of the "Project type" list).
@@ -72,9 +74,14 @@ export default {
       // Pretend it worked, so bots don't learn anything.
       if (form.bot) return reply(200);
 
+      // Not set up yet: say so in the log, and the page offers the plain email address.
+      if (!env.CONTACT_TO) {
+        console.error('contact form: the CONTACT_TO secret is not set');
+        return reply(503);
+      }
       const result = await env.CONTACT_EMAIL.send({
         from: FROM,
-        to: TO,
+        to: env.CONTACT_TO,
         replyTo: { name: form.name, email: form.email },
         subject: `New message from ${form.name} — ${form.type}`,
         text: [

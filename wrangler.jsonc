@@ -15,12 +15,12 @@
     // Only these addresses run the backend; every page and file is served straight from dist/.
     "run_worker_first": ["/api/*"]
   },
-  // Contact form email: only from enquiries@skauden.com, only to hello@skauden.com.
-  // Needs Email Service sending turned on for skauden.com in the Cloudflare dashboard.
+  // Contact form email: only from enquiries@skauden.com. It goes to the inbox in the secret
+  // CONTACT_TO (set in the dashboard, not here); on the free plan Cloudflare only delivers to
+  // verified destination addresses anyway. Needs Email Service sending turned on for skauden.com.
   "send_email": [
     {
       "name": "CONTACT_EMAIL",
-      "destination_address": "hello@skauden.com",
       "allowed_sender_addresses": ["enquiries@skauden.com"]
     }
   ],
