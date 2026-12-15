@@ -54,7 +54,7 @@
       "y": 46.5,
       "size": 2.2,
       "type": "heading",
-      "text": "SaaS &\nGame Dev.",
+      "text": "Indie\nDeveloper.",
       "font": "geist"
     },
     {
@@ -208,7 +208,7 @@
       "y": 66.3,
       "wrap": 480,
       "lineHeight": 1.6,
-      "text": "Indie developer behind the popular game \"Sheru Bhai\", now shipping SaaS apps, web apps and more.",
+      "text": "Independent developer building apps, games and web tools. Creator of Sheru Bhai on Google Play.",
       "id": "xyngi3l1b"
     },
     {
@@ -374,8 +374,8 @@
     "email": 1
   },
   "texts": {
-    "headline": "SaaS &\nGame Dev.",
-    "description": "Indie developer behind the hit game Sheru Bhai, now shipping Android apps, web games and SaaS tools.",
+    "headline": "Indie\nDeveloper.",
+    "description": "Independent developer building apps, games and web tools. Creator of Sheru Bhai on Google Play.",
     "available": "Available for hire and business inquiries",
     "primaryButton": "Get in touch",
     "secondaryButton": "See my projects",
