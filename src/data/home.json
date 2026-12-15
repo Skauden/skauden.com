@@ -79,7 +79,7 @@
       "text": "",
       "cards": [
         {
-          "title": "Sheru Bhai: The White Lion",
+          "title": "Sheru Bhai Simulator",
           "tag": "Android game",
           "text": "Play as Sheru Bhai, the white lion, in a wildlife game for Android phones. Built with Unity and custom shaders.",
           "badge": "Popular",
@@ -177,9 +177,10 @@
       "fh": 650,
       "contain": true,
       "shown": 5,
-      "fw": 480,
-      "focus": 1.12,
-      "edge": 0.52
+      "fw": 444,
+      "focus": 1.05,
+      "edge": 0.74,
+      "cardBorder": "var(--border-strong)"
     },
     {
       "size": 1,

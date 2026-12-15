@@ -67,6 +67,11 @@ const style = [h?.fontSize ? `--hfs: ${h.fontSize}px` : '', h?.linkColor ? `--hl
         burger.focus();
       }
     });
+    // Tabbing out of the open menu closes it; so does coming back with the browser's Back button.
+    hdr.addEventListener('focusout', (e) => {
+      if (e.relatedTarget && !hdr.contains(e.relatedTarget as Node)) setOpen(false);
+    });
+    addEventListener('pageshow', () => setOpen(false));
     matchMedia('(min-width: 1024px)').addEventListener('change', () => setOpen(false));
   }
 </script>
@@ -79,7 +84,7 @@ const style = [h?.fontSize ? `--hfs: ${h.fontSize}px` : '', h?.linkColor ? `--hl
     display: flex;
     align-items: center;
     gap: 28px;
-    height: 64px;
+    height: 68px;
     padding: 0 clamp(18px, 4vw, 56px);
     font-size: var(--hfs, 14px);
     color: var(--text);
@@ -132,7 +137,7 @@ const style = [h?.fontSize ? `--hfs: ${h.fontSize}px` : '', h?.linkColor ? `--hl
     align-items: center;
     gap: 0.4em;
     color: var(--hl-c, var(--muted));
-    font-weight: var(--hl-w, inherit);
+    font-weight: var(--hl-w, 500);
     text-decoration: none;
     white-space: nowrap;
     transition: color 0.2s, opacity 0.2s;

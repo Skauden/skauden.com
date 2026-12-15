@@ -330,7 +330,7 @@ function shape(f: Feed) {
 
   // Size and fade at u steps from the middle.
   const size = (u: number) => (u <= n ? focus - ((focus - edge) * u) / n : Math.max(edge * 0.7, edge - edge * 0.3 * (u - n)));
-  const fade = (u: number) => (u <= n ? 1 - 0.8 * Math.pow(u / n, 1.1) : Math.max(0, 0.2 * (1 - (u - n) / 0.6)));
+  const fade = (u: number) => (u <= n ? 1 - 0.54 * Math.pow(u / n, 1.8) : Math.max(0, 0.46 * (1 - (u - n) / 0.6)));
 
   // Stack outward from card k: y[i] is the centre of card i, relative to card k's centre.
   const scale = cards.map((_, i) => size(Math.abs(i - pos)));
@@ -356,7 +356,7 @@ function shape(f: Feed) {
     const opacity = fade(u);
     // Where the card should be (centre on the middle line + its stacked offset) minus where it is.
     const dy = mid + (y[i] - shift) * fit - centres[i];
-    const blur = Math.max(0, u / n - 0.45) * 2.4;
+    const blur = Math.max(0, u / n - 0.85) * 1.2;
     card.style.visibility = opacity < 0.01 ? 'hidden' : '';
     card.style.transform = `translateY(${(dy / zoom).toFixed(1)}px) scale(${(scale[i] * fit).toFixed(3)})`;
     card.style.opacity = opacity.toFixed(3);
