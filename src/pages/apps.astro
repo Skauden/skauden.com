@@ -7,7 +7,7 @@ import { BG_CSS, bgAttrs } from '../lib/backgrounds';
 import { tabs } from '../data/apps';
 ---
 
-<Layout title="Apps — Skauden" description="Android apps and web apps by Skauden: Inpense, Chatspromo, Nulanote, Autosave Contact, PTFL-Builder and Scanimation.">
+<Layout title="Apps — Skauden" description="Explore Android and web apps by Skauden, including Inpense, Chatspromo, Nulanote, Autosave Contact, PTFL-Builder and Scanimation.">
   <div class="site-bg" aria-hidden="true" data-site-bg {...bgAttrs(settings.bg as any)}></div>
   <Fragment set:html={`<style>${BG_CSS}</style>`} />
 
@@ -16,7 +16,7 @@ import { tabs } from '../data/apps';
   <main id="main" tabindex="-1">
     <section class="intro">
       <h1>Apps by Skauden</h1>
-      <p class="lead">Android apps for your phone and web apps that run right in your browser.</p>
+      <p class="lead">Explore my Android apps and browser tools. Choose a platform to get started.</p>
       <div class="tabs" role="tablist" aria-label="Kind of app">
         {
           tabs.map((t, i) => (
@@ -80,6 +80,17 @@ import { tabs } from '../data/apps';
     </div>
         </section>
       ))
+    }
+    {/* Bottom of the page: a short line and a button that opens an email. */}
+    {
+      settings.footer?.email && (
+        <aside class="cta">
+          <h2>Have an app in mind?</h2>
+          <a href={`mailto:${settings.footer.email}?subject=App%20project`}>
+            Start a project <span aria-hidden="true">→</span>
+          </a>
+        </aside>
+      )
     }
   </main>
 
@@ -482,6 +493,41 @@ import { tabs } from '../data/apps';
 
   .btn:hover .arrow {
     translate: 3px 0;
+  }
+
+  /* ---------- "Start a project" box at the bottom ---------- */
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 30px 0 0;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .cta h2 {
+    margin: 0;
+    font-size: clamp(23px, 3vw, 34px);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+  }
+
+  .cta a {
+    display: inline-flex;
+    gap: 14px;
+    padding: 13px 20px;
+    border-radius: 32px;
+    font-size: 15px;
+    font-weight: 550;
+    color: var(--primary-ink);
+    text-decoration: none;
+    background: var(--primary-bg);
+    transition: opacity 0.2s;
+  }
+
+  .cta a:hover {
+    opacity: 0.86;
   }
 
   /* ---------- footer ---------- */

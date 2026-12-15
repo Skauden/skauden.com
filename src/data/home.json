@@ -187,7 +187,7 @@
       "type": "badge",
       "x": 17.9,
       "y": 4.3,
-      "text": "Available for hire and business inquiries",
+      "text": "Available for projects",
       "inHeader": true,
       "id": "xtpm0z3m1"
     },
@@ -376,7 +376,7 @@
   "texts": {
     "headline": "Indie\nDeveloper.",
     "description": "Building apps, games and web tools. Creator of Sheru Bhai on Google Play.",
-    "available": "Available for hire and business inquiries",
+    "available": "Available for projects",
     "primaryButton": "Get in touch",
     "secondaryButton": "See my projects",
     "email": "hello@skauden.com"

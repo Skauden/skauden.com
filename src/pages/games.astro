@@ -15,7 +15,7 @@ const full = Object.fromEntries(
 );
 ---
 
-<Layout title="Games — Skauden" description="Sheru Bhai Simulator, Sheru Bhai Fighting, You Alone and Descend The Truth: games by Skauden.">
+<Layout title="Games — Skauden" description="Explore Sheru Bhai Simulator, Sheru Bhai Fighting, You Alone and Descend The Truth.">
   <div class="site-bg" aria-hidden="true" data-site-bg {...bgAttrs(settings.bg as any)}></div>
   <Fragment set:html={`<style>${BG_CSS}</style>`} />
 
@@ -25,7 +25,7 @@ const full = Object.fromEntries(
     <section class="intro">
       <p class="eyebrow">Games</p>
       <h1>Games by Skauden</h1>
-      <p class="lead">Sheru Bhai games for Android phones, and You Alone and Descend The Truth, horror games you play in your browser.</p>
+      <p class="lead">Play on Android or in your browser. Pick a game to see screenshots, controls and where to play.</p>
       <nav class="jump" aria-label="Games on this page">
         {
           games.map((g) => (
@@ -110,6 +110,17 @@ const full = Object.fromEntries(
           )}
         </article>
       ))
+    }
+    {/* Bottom of the page: a short line and a button that opens an email. */}
+    {
+      settings.footer?.email && (
+        <aside class="cta">
+          <h2>Need a playable prototype?</h2>
+          <a href={`mailto:${settings.footer.email}?subject=Game%20project`}>
+            Start a project <span aria-hidden="true">→</span>
+          </a>
+        </aside>
+      )
     }
   </main>
 
@@ -625,6 +636,41 @@ const full = Object.fromEntries(
     stroke: currentColor;
     stroke-width: 2;
     stroke-linecap: round;
+  }
+
+  /* ---------- "Start a project" box at the bottom ---------- */
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 30px 0 0;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .cta h2 {
+    margin: 0;
+    font-size: clamp(23px, 3vw, 34px);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+  }
+
+  .cta a {
+    display: inline-flex;
+    gap: 14px;
+    padding: 13px 20px;
+    border-radius: 32px;
+    font-size: 15px;
+    font-weight: 550;
+    color: var(--primary-ink);
+    text-decoration: none;
+    background: var(--primary-bg);
+    transition: opacity 0.2s;
+  }
+
+  .cta a:hover {
+    opacity: 0.86;
   }
 
   /* ---------- footer ---------- */
