@@ -177,9 +177,9 @@
       "fh": 650,
       "contain": true,
       "shown": 5,
-      "fw": 444,
-      "focus": 1.05,
-      "edge": 0.74,
+      "fw": 480,
+      "focus": 1.12,
+      "edge": 0.52,
       "cardBorder": "var(--border-strong)"
     },
     {
