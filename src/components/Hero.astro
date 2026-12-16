@@ -25,6 +25,8 @@ export type AddedItem = FeedData & ExtrasData & Fades & {
   y: number;
   size: number;
   text?: string;
+  /** Text only: a "|" in the text is a line break on desktop; on phones the text just flows. */
+  desktopBreaks?: boolean;
   href?: string;
   src?: string;
   color?: string;
@@ -545,6 +547,16 @@ const addAttrs = (a: AddedItem) => {
                 </Fragment>
               ))}
             </Tag>
+          );
+        }
+        // Text with desktop-only line breaks: each "|" becomes a break that phones hide.
+        if (a.type === 'text' && a.desktopBreaks) {
+          return (
+            <div {...addAttrs(a)}>
+              {(a.text ?? '').split('|').map((part, n) => (
+                <Fragment>{n > 0 && <br class="d-br" />}{part}</Fragment>
+              ))}
+            </div>
           );
         }
         return <div {...addAttrs(a)}>{a.text}</div>;
@@ -2811,6 +2823,11 @@ const addAttrs = (a: AddedItem) => {
       width: auto !important;
       font-size: 16px;
       white-space: pre-wrap;
+    }
+
+    /* Desktop-only line breaks in a text: on phones the text just flows. */
+    .added :global(.d-br) {
+      display: none;
     }
 
     /* Buttons side by side when they fit, each on its own row when they don't. */

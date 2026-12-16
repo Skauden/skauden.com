@@ -5,36 +5,44 @@ import settings from '../data/home.json';
 import { BG_CSS, bgAttrs } from '../lib/backgrounds';
 import { services } from '../data/services';
 
-// Services page: what Skauden builds. The list lives in src/data/services.ts.
+// Services page: what Skauden can build for you. Two columns on desktop: the intro and the
+// "Start a project" button stay on the left while the numbered list scrolls on the right.
+// Each service name opens the contact form with that project type picked. The list lives in
+// src/data/services.ts.
 const email = settings.footer?.email;
 ---
 
-<Layout title="Services — Skauden" description="What Skauden builds: Android apps, web apps and tools, games, automation, and fixes for existing apps.">
+<Layout title="Services — Skauden" description="Android apps, web tools, games, automation and fixes, built for you from the first idea to the release.">
   <div class="site-bg" aria-hidden="true" data-site-bg {...bgAttrs(settings.bg as any)}></div>
   <Fragment set:html={`<style>${BG_CSS}</style>`} />
 
   <SiteHeader current="/services" />
 
   <main id="main" tabindex="-1">
-    <section class="intro">
-      <p class="eyebrow">Services</p>
-      <h1>What I build.</h1>
-      <p class="lead">Apps, games and web tools, from the first idea to the release. One developer, start to finish.</p>
-    </section>
+    <header class="intro">
+      <p class="label">Services</p>
+      <h1>What I can build for you.</h1>
+      <p class="lead">Tell me what you need. You work directly with me, from the first idea to the release and the updates after it.</p>
+      <a class="start" href="/contact">Start a project <span aria-hidden="true">→</span></a>
+    </header>
 
     <ol class="list">
       {
         services.map((s, i) => (
-          <li class="card">
+          <li>
             <span class="num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
             <div>
-              <h2>{s.title}</h2>
+              <h2>
+                <a href={`/contact?type=${s.id}`} aria-label={`${s.title}: start a project`}>
+                  {s.title}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+                </a>
+              </h2>
               <p>{s.text}</p>
               {s.example && (
                 <a class="example" href={s.example.href}>
                   <img src={s.example.icon} alt="" width="22" height="22" />
-                  See {s.example.label}
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                  See {s.example.label} <span aria-hidden="true">→</span>
                 </a>
               )}
             </div>
@@ -42,18 +50,6 @@ const email = settings.footer?.email;
         ))
       }
     </ol>
-
-    {/* Bottom of the page: a short line and a button to the contact form. */}
-    {
-      email && (
-        <aside class="cta">
-          <h2>Have something in mind?</h2>
-          <a href="/contact">
-            Start a project <span aria-hidden="true">→</span>
-          </a>
-        </aside>
-      )
-    }
   </main>
 
   <footer class="foot">
@@ -72,149 +68,174 @@ const email = settings.footer?.email;
     position: fixed;
   }
 
+  /* Two columns: intro on the left (stays in view), services on the right. */
   main {
-    width: min(980px, 100% - 2 * clamp(20px, 4vw, 56px));
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    gap: clamp(36px, 6vw, 88px);
+    align-items: start;
+    width: min(1140px, 100% - 2 * clamp(20px, 4vw, 56px));
+    min-height: calc(100svh - 148px);
     margin: 0 auto;
-    padding-bottom: clamp(40px, 7vh, 72px);
+    padding-block: clamp(50px, 10vh, 108px);
   }
 
   /* ---------- intro ---------- */
   .intro {
-    padding: clamp(48px, 9vh, 96px) 0 clamp(36px, 6vh, 64px);
-    text-align: center;
+    position: sticky;
+    top: 120px;
   }
 
-  .eyebrow {
-    margin: 0 0 14px;
-    font-family: var(--font-mono);
-    font-size: 12.5px;
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 20px;
+    font: 12px var(--font-mono);
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--accent);
+  }
+
+  .label::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 4px #22c55e20;
   }
 
   h1 {
     margin: 0;
-    font-size: clamp(40px, 6vw, 68px);
+    font-size: clamp(48px, 5.7vw, 82px);
     font-weight: 650;
     line-height: 1.02;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.055em;
+    text-wrap: balance;
   }
 
   .lead {
-    max-width: 560px;
-    margin: 18px auto 0;
+    max-width: 38ch;
+    margin: 20px 0 26px;
     font-size: 17px;
-    line-height: 1.6;
-    color: var(--muted);
+    line-height: 1.55;
+    color: color-mix(in srgb, var(--text) 72%, var(--bg));
+  }
+
+  .start {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 22px;
+    border: 1px solid var(--primary-bg);
+    border-radius: 999px;
+    font: 550 15px var(--font-sans);
+    color: var(--primary-ink);
+    text-decoration: none;
+    background: var(--primary-bg);
+    transition: transform 0.18s;
+  }
+
+  .start:hover {
+    transform: translateY(-2px);
   }
 
   /* ---------- services ---------- */
   .list {
-    display: grid;
-    gap: clamp(14px, 2vw, 20px);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .card {
+  li {
+    position: relative;
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: clamp(16px, 2.4vw, 32px);
-    padding: clamp(22px, 3vw, 32px);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    background: color-mix(in srgb, var(--surface) 85%, transparent);
-    box-shadow: var(--shadow);
+    gap: clamp(12px, 2vw, 26px);
+    padding: 26px 0;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  li:first-child {
+    padding-top: 0;
+    border: 0;
+  }
+
+  li:last-child {
+    padding-bottom: 0;
   }
 
   .num {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    line-height: 2.2;
+    font: 13px/2.3 var(--font-mono);
     color: var(--muted);
   }
 
-  .card h2 {
+  h2 {
     margin: 0;
-    font-size: clamp(21px, 2.2vw, 26px);
-    font-weight: 620;
-    letter-spacing: -0.025em;
+    font-size: clamp(21px, 2.1vw, 27px);
+    font-weight: 600;
+    letter-spacing: -0.035em;
   }
 
-  .card p {
-    max-width: 62ch;
-    margin: 10px 0 0;
-    font-size: 15.5px;
-    line-height: 1.65;
-    color: color-mix(in srgb, var(--text) 82%, var(--muted));
+  /* The whole row opens the contact form; the "See ..." link sits on top of it. */
+  h2 a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  h2 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  h2 svg {
+    width: 21px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.2s;
+  }
+
+  li:hover h2 svg,
+  h2 a:focus-visible svg {
+    transform: translate(3px, -3px);
+  }
+
+  li p {
+    max-width: 54ch;
+    margin: 9px 0 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--text) 72%, var(--bg));
   }
 
   .example {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    margin-top: 16px;
-    font-size: 14.5px;
-    font-weight: 550;
+    gap: 8px;
+    margin-top: 15px;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--text);
     text-decoration: none;
   }
 
+  .example:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
   .example img {
     border-radius: 6px;
-  }
-
-  .example svg {
-    width: 16px;
-    height: 16px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: translate 0.2s;
-  }
-
-  .example:hover svg {
-    translate: 3px 0;
-  }
-
-  /* ---------- "Start a project" box at the bottom ---------- */
-  .cta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px;
-    margin-top: clamp(40px, 7vh, 72px);
-    padding: 30px 0 0;
-    border-top: 1px solid var(--border-strong);
-  }
-
-  .cta h2 {
-    margin: 0;
-    font-size: clamp(23px, 3vw, 34px);
-    font-weight: 600;
-    letter-spacing: -0.045em;
-  }
-
-  .cta a {
-    display: inline-flex;
-    gap: 14px;
-    padding: 13px 20px;
-    border-radius: 32px;
-    font-size: 15px;
-    font-weight: 550;
-    color: var(--primary-ink);
-    text-decoration: none;
-    background: var(--primary-bg);
-    transition: opacity 0.2s;
-  }
-
-  .cta a:hover {
-    opacity: 0.86;
   }
 
   /* ---------- footer ---------- */
@@ -238,5 +259,24 @@ const email = settings.footer?.email;
 
   .foot a:hover {
     color: var(--text);
+  }
+
+  /* Smaller screens: one column, intro on top. */
+  @media (max-width: 850px) {
+    main {
+      grid-template-columns: minmax(0, 1fr);
+      width: min(620px, 100% - 40px);
+      padding-block: 34px;
+    }
+
+    .intro {
+      position: static;
+    }
+
+    .lead {
+      max-width: 50ch;
+      margin-block: 14px 18px;
+      font-size: 16px;
+    }
   }
 </style>

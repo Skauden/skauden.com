@@ -5,12 +5,14 @@ interface Props {
 
 const { current = 'home' } = Astro.props;
 
+// Backup menu: only shown if the homepage design (src/data/home.json) has no menu bar.
+// Same links, in the same order, as that menu bar.
 const links = [
   { id: 'home', label: 'Home', href: '/' },
+  { id: 'services', label: 'Services', href: '/services' },
   { id: 'games', label: 'Games', href: '/games' },
-  { id: 'saas', label: 'SaaS Apps', href: '#' },
-  { id: 'contact', label: 'Contact', href: '#' },
-  { id: 'about', label: 'About', href: '#' },
+  { id: 'apps', label: 'Apps', href: '/apps' },
+  { id: 'about', label: 'About', href: '/about' },
 ];
 ---
 

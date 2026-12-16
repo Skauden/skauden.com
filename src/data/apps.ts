@@ -1,4 +1,4 @@
-// SaaS page: two tabs, Android Apps and Web Apps. Icons are the apps' own icons (in public/icons).
+// Apps page: two tabs, Android Apps and Web Apps. Icons are the apps' own icons (in public/icons).
 // link = opened in a new tab by the button at the bottom of the card (no link = no button).
 // linkLabel = the button text (default "Open the app"). play = Google Play page ("Get it on Google Play" button).
 // Chatspromo and Autosave Contact are client (freelance) work, built and shipped for a client;
@@ -106,6 +106,23 @@ const webApps: App[] = [
     ],
     meta: ['Web browser', 'TypeScript', 'Three.js'],
     link: 'https://scanimation.skauden.com',
+  },
+  {
+    id: 'afterimage',
+    title: 'Afterimage',
+    subtitle: 'Photo editor',
+    genre: 'Photo editing · On-device AI',
+    icon: '/icons/afterimage.svg',
+    text: 'A private photo editor and enhancer that runs entirely in your browser. Adjust, retouch, remove backgrounds and upscale with on-device AI. Your photos never leave your device.',
+    features: [
+      'Light and colour adjustments, filters, crop and rotate',
+      'Healing brush and clone stamp',
+      'Background removal and 2× / 4× AI upscaling, on your device',
+      'Blank canvases with image layers, shapes and text',
+      'Export as JPEG, PNG or WebP, even at a target file size',
+    ],
+    meta: ['Web browser', 'React', 'TypeScript', 'ONNX Runtime'],
+    link: 'https://afterimage.skauden.com',
   },
 ];
 
