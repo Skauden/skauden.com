@@ -364,7 +364,7 @@ const burgerHtml =
 const addAttrs = (a: AddedItem) => {
   const sh = a.type === 'shape' ? shapeStyle(a) : null;
   return {
-  class: `add add-${a.type}${a.type === 'shape' ? ` shape-${a.shape ?? 'circle'}` : ''}${a.type === 'header' ? ` hdr-${a.variant ?? 'bar'}` : ''}${a.type === 'feed' ? feedClasses(a).filter(([, on]) => on).map(([c]) => ` ${c}`).join('') : ''}${extrasClasses(a.type, a).map((c) => ` ${c}`).join('')}${a.type === 'button' && a.bw ? ' btn-w' : ''}${a.type === 'button' ? buttonClasses(a).map((c) => ` ${c}`).join('') : ''}${(a.type === 'text' || a.type === 'heading') && a.wrap ? ' wrap' : ''}`,
+  class: `add add-${a.type}${a.type === 'shape' ? ` shape-${a.shape ?? 'circle'}` : ''}${a.type === 'header' ? ` hdr-${a.variant ?? 'bar'}` : ''}${a.type === 'feed' ? feedClasses(a).filter(([, on]) => on).map(([c]) => ` ${c}`).join('') : ''}${extrasClasses(a.type, a).map((c) => ` ${c}`).join('')}${a.type === 'button' && a.bw ? ' btn-w' : ''}${a.type === 'button' ? buttonClasses(a).map((c) => ` ${c}`).join('') : ''}${(a.type === 'text' || a.type === 'heading') && a.wrap ? ' wrap' : ''}${a.type === 'text' && a.desktopBreaks ? ' d-breaks' : ''}`,
   ...(a.type === 'feed' ? { 'data-speed': String(a.speed ?? 28), 'data-dir': a.dir ?? 'up', 'data-hover-go': a.hoverGo ? '1' : '' } : {}),
   style: [
     a.type === 'header' || sh?.ownLeft ? '' : `left: ${place(a.x, design.w, 33)}`,
@@ -1693,6 +1693,14 @@ const addAttrs = (a: AddedItem) => {
   .added :global(.add-text.wrap),
   .added :global(.add-heading.wrap) {
     white-space: pre-wrap;
+  }
+
+  /* Text with its own line breaks (desktopBreaks): it keeps its width, so its left edge stays put,
+     and a line may run past that width instead of wrapping. Phones are handled further down. */
+  @media (min-width: 1024px) {
+    .added :global(.add-text.d-breaks) {
+      white-space: pre;
+    }
   }
 
   .added :global(.add-image) {

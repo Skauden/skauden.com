@@ -210,6 +210,7 @@
       "type": "text",
       "x": 20.6,
       "y": 66.3,
+      "wrap": 480,
       "lineHeight": 1.6,
       "desktopBreaks": true,
       "text": "Building apps, games and web tools. Creator of Sheru Bhai, |played by 100K+ on Google Play.",
