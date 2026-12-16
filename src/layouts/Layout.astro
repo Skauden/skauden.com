@@ -22,6 +22,24 @@ const {
 
 // Pages are served with a slash at the end (/games/), so that is the address search engines get.
 const canonical = new URL(Astro.url.pathname.replace(/\/?$/, '/'), Astro.site);
+
+// Home page only: tells search engines the site's name (shown above the result) and who is behind
+// it, with the official profiles (sameAs), so a search for "Skauden" can match this site.
+const home = Astro.url.pathname === '/';
+const site = new URL('/', Astro.site).href;
+const siteInfo = JSON.stringify([
+  { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Skauden', alternateName: 'skauden.com', url: site },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Skauden',
+    url: site,
+    logo: new URL('/favicon.svg', Astro.site).href,
+    email: 'hello@skauden.com',
+    description: 'Indie developer building apps, games and web tools.',
+    sameAs: ['https://github.com/Skauden'],
+  },
+]);
 ---
 
 <!DOCTYPE html>
@@ -35,6 +53,7 @@ const canonical = new URL(Astro.url.pathname.replace(/\/?$/, '/'), Astro.site);
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    {home && <script type="application/ld+json" set:html={siteInfo} />}
 
     <!-- Link previews (when the address is shared in chats and social apps). -->
     <meta property="og:type" content="website" />

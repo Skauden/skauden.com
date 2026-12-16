@@ -9,7 +9,7 @@ import settings from '../data/home.json';
 const ownHeader = (settings.added ?? []).some((a: { type: string; hide?: boolean }) => a.type === 'header' && !a.hide);
 ---
 
-<Layout fit>
+<Layout fit title="Skauden — Indie Developer of Apps & Games">
   {!ownHeader && <Header current="home" />}
   <Hero settings={settings as any} />
 </Layout>
